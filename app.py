@@ -28,6 +28,13 @@ def create_quizMaster():
         db.session.add(admin)
         db.session.commit()
 
+    # Public demo student so anyone can log in and try an exam.
+    if not User.query.filter_by(email='priya@gmail.com').first():
+        demo = User(role='User', username='Priya (demo)', email='priya@gmail.com',
+                    password='priya@123', approved=True, status='active')
+        db.session.add(demo)
+        db.session.commit()
+
 
 def ensure_user_columns():
     """Add newer profile columns to an existing SQLite 'user' table if they're
