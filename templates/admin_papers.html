@@ -1,0 +1,94 @@
+{% extends "admin_base.html" %}
+{% block title %}Papers — Quiz Master Admin{% endblock %}
+
+{% block content %}
+<div class="qm-admin-head">
+    <span class="qm-eyebrow mb-2"><span class="qm-dot"></span> All papers</span>
+    <h1 class="fw-bold mb-1" style="font-size:clamp(1.6rem,3vw,2.2rem);">Papers</h1>
+    <p class="qm-muted mb-0">Every exam paper across all subjects, with its level, timer and question count.</p>
+</div>
+
+<div class="qm-admin-body">
+    <div class="row g-3 mb-4">
+        <div class="col-md-4"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ chapters|length }}</div><div class="qm-stat-l">Total papers</div></div></div>
+        <div class="col-md-4"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ chapters|sum(attribute='questions'|length) if false else chapters|map(attribute='questions')|map('length')|sum }}</div><div class="qm-stat-l">Total questions</div></div></div>
+        <div class="col-md-4"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ chapters|map(attribute='time_limit')|select|sum }}</div><div class="qm-stat-l">Total minutes</div></div></div>
+    </div>
+
+    <div class="qm-card">
+        <div class="d-flex align-items-center gap-2 px-3 pt-3">
+            <i class="bi bi-journals"></i><h2 class="mb-0" style="font-size:1.05rem;">All papers</h2>
+        </div>
+        <div class="table-responsive p-2">
+            <table class="table table-dark align-middle mb-0">
+                <thead><tr><th>Subject</th><th>Paper</th><th>Level</th><th>Questions</th><th>Time</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                {% for ch in chapters %}
+                    <tr>
+                        <td class="qm-muted">{{ ch.subject.examn_name if ch.subject else '—' }}</td>
+                        <td class="fw-medium">{{ ch.name }}</td>
+                        <td><span class="qm-badge {{ (ch.difficulty or 'Medium')|lower }}">{{ ch.difficulty or 'Medium' }}</span></td>
+                        <td>{{ ch.questions|length }}</td>
+                        <td class="qm-dim"><i class="bi bi-clock"></i> {{ ch.time_limit or 20 }} min</td>
+                        <td class="text-end">
+                            <a href="{{ url_for('add_question', chapter_id=ch.id) }}" class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-list-check"></i> Questions</a>
+                            <button class="qm-btn qm-btn-ghost qm-btn-sm" data-qm-open="editPaper{{ ch.id }}"><i class="bi bi-pencil"></i></button>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="text-center qm-dim py-4">No papers yet.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% for ch in chapters %}
+<div class="qm-modal" id="editPaper{{ ch.id }}">
+    <div class="qm-modal-backdrop" data-qm-close></div>
+    <div class="qm-modal-panel">
+        <div class="qm-modal-head"><h5 class="qm-modal-title">Edit paper</h5><button type="button" class="qm-modal-x" data-qm-close aria-label="Close">&times;</button></div>
+        <form action="{{ url_for('edit_chapter', chapter_id=ch.id) }}" method="POST">
+            <div class="qm-modal-body">
+                <input type="text" name="chapter_name" class="form-control mb-2" value="{{ ch.name }}" required>
+                <textarea name="description" class="form-control" required>{{ ch.description }}</textarea>
+                <div class="row g-2 mt-1">
+                    <div class="col-6">
+                        <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Difficulty</label>
+                        <select name="difficulty" class="form-select">
+                            {% for d in ['Easy','Medium','Hard'] %}<option value="{{ d }}" {% if (ch.difficulty or 'Medium') == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Time (min)</label>
+                        <input type="number" name="time_limit" class="form-control" min="1" max="180" value="{{ ch.time_limit or 20 }}">
+                    </div>
+                </div>
+                <div class="row g-2 mt-1">
+                    <div class="col-6">
+                        <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Attempts</label>
+                        <select name="max_attempts" class="form-select">
+                            <option value="" {% if not ch.max_attempts %}selected{% endif %}>No limit</option>
+                            {% for n in [1,2,3,5] %}<option value="{{ n }}" {% if ch.max_attempts == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6">
+                            <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Pass mark (%)</label>
+                            <input type="number" name="pass_percent" class="form-control" min="1" max="100" value="{{ (chapter.pass_percent if chapter is defined else (ch.pass_percent if ch is defined else 80)) or 80 }}">
+                        </div>
+                </div>
+                <div class="row g-2 mt-1">
+                    <div class="col-6"><label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Opens at</label><input type="datetime-local" name="start_at" class="form-control" value="{{ ch.start_at.strftime('%Y-%m-%dT%H:%M') if ch.start_at else '' }}"></div>
+                    <div class="col-6"><label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Closes at</label><input type="datetime-local" name="end_at" class="form-control" value="{{ ch.end_at.strftime('%Y-%m-%dT%H:%M') if ch.end_at else '' }}"></div>
+                </div>
+            </div>
+            <div class="qm-modal-foot">
+                <button type="button" class="qm-btn qm-btn-ghost qm-btn-sm" data-qm-close>Cancel</button>
+                <button type="submit" class="qm-btn qm-btn-primary qm-btn-sm">Save changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

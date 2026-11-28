@@ -1,0 +1,124 @@
+{% extends "admin_base.html" %}
+{% block title %}Questions — Quiz Master Admin{% endblock %}
+
+{% block content %}
+<div class="qm-admin-head">
+    <a href="{{ url_for('admin_dashboard') }}" class="qm-btn qm-btn-ghost qm-btn-sm mb-3"><i class="bi bi-arrow-left"></i> Back</a>
+    <span class="qm-eyebrow mb-2"><span class="qm-dot"></span> Question bank</span>
+    <h1 class="fw-bold mb-1" style="font-size:clamp(1.6rem,3vw,2.2rem);">{% if chapter %}{{ chapter.name }}{% else %}Questions{% endif %}</h1>
+    {% if chapter and chapter.target_questions %}
+    <p class="qm-muted mb-0">Added <strong class="qm-grad-text">{{ questions|length }}</strong> of <strong>{{ chapter.target_questions }}</strong> planned questions · {{ chapter.difficulty or 'Medium' }} · {{ chapter.time_limit or 20 }} min.</p>
+    <div class="qm-progress mt-2" style="max-width:320px;"><div class="qm-progress-bar" style="width:{{ (questions|length / chapter.target_questions * 100)|round|int if chapter.target_questions else 0 }}%"></div></div>
+    {% else %}
+    <p class="qm-muted mb-0">Add new objective questions, or edit and delete existing ones.</p>
+    {% endif %}
+</div>
+
+<div class="qm-admin-body">
+    <div class="row g-4">
+        <!-- Bulk import -->
+        <div class="col-lg-12">
+            <div class="qm-card p-3 p-md-4 mb-1">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div>
+                        <h2 class="mb-1" style="font-size:1.02rem;"><i class="bi bi-upload"></i> Bulk import (CSV)</h2>
+                        <p class="qm-dim mb-0" style="font-size:.82rem;">Columns: question, A, B, C, D, correct (A-D), marks. First row may be a header.</p>
+                    </div>
+                    <form action="{{ url_for('import_questions', chapter_id=chapter_id) }}" method="POST" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
+                        <input type="file" name="csv_file" accept=".csv" class="form-control" style="max-width:240px;" required>
+                        <button type="submit" class="qm-btn qm-btn-primary qm-btn-sm">Import</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add form -->
+        <div class="col-lg-5">
+            <div class="qm-card p-4">
+                <h2 class="mb-3" style="font-size:1.05rem;">Add a question</h2>
+                <form action="{{ url_for('add_question', chapter_id=chapter_id) }}" method="POST">
+                    <div class="qm-field"><label>Question</label><input type="text" name="question_text" class="qm-input" required></div>
+                    <div class="qm-field-row">
+                        <div class="qm-field"><label>Option A</label><input type="text" name="option_a" class="qm-input" required></div>
+                        <div class="qm-field"><label>Option B</label><input type="text" name="option_b" class="qm-input" required></div>
+                    </div>
+                    <div class="qm-field-row">
+                        <div class="qm-field"><label>Option C</label><input type="text" name="option_c" class="qm-input" required></div>
+                        <div class="qm-field"><label>Option D</label><input type="text" name="option_d" class="qm-input" required></div>
+                    </div>
+                    <div class="qm-field-row">
+                        <div class="qm-field">
+                            <label>Correct option</label>
+                            <select name="correct_option" class="qm-input qm-select" required>
+                                <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option>
+                            </select>
+                        </div>
+                        <div class="qm-field"><label>Marks</label><input type="number" name="marks" class="qm-input" min="1" value="1" required></div>
+                    </div>
+                    <button type="submit" class="qm-btn qm-btn-primary w-100 mt-1"><i class="bi bi-plus-lg"></i> Save question</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Existing questions -->
+        <div class="col-lg-7">
+            <div class="qm-card">
+                <div class="d-flex align-items-center gap-2 px-3 pt-3">
+                    <i class="bi bi-list-check"></i>
+                    <h2 class="mb-0" style="font-size:1.05rem;">Existing questions</h2>
+                    <span class="qm-eyebrow ms-auto" style="padding:.25rem .6rem;font-size:.66rem;">{{ questions|length }}</span>
+                </div>
+                <div class="p-3">
+                    {% for question in questions %}
+                    <div class="qm-chapter flex-column align-items-stretch" style="gap:.5rem;">
+                        <div class="d-flex justify-content-between gap-2">
+                            <span class="fw-medium">{{ loop.index }}. {{ question.question_text }}</span>
+                            <div class="d-flex gap-1">
+                                <button class="qm-btn qm-btn-ghost qm-btn-sm" data-qm-open="editModal{{ question.id }}"><i class="bi bi-pencil"></i></button>
+                                <form action="{{ url_for('delete_question', question_id=question.id) }}" method="POST">
+                                    <button type="submit" class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="qm-dim" style="font-size:.82rem;">
+                            A) {{ question.option_a }} &nbsp; B) {{ question.option_b }} &nbsp; C) {{ question.option_c }} &nbsp; D) {{ question.option_d }}
+                            &nbsp;·&nbsp; <span class="text-success">Correct: {{ question.correct_option }}</span> &nbsp;·&nbsp; {{ question.marks }} mark(s)
+                        </div>
+                    </div>
+                    {% else %}
+                    <p class="qm-dim text-center py-3 mb-0">No questions yet. Add the first one.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ EDIT MODALS (outside cards) ============ -->
+{% for question in questions %}
+<div class="qm-modal" id="editModal{{ question.id }}">
+    <div class="qm-modal-backdrop" data-qm-close></div>
+    <div class="qm-modal-panel">
+            <div class="qm-modal-head"><h5 class="qm-modal-title">Edit question</h5><button type="button" class="qm-modal-x" data-qm-close aria-label="Close">&times;</button></div>
+            <form action="{{ url_for('edit_question', question_id=question.id) }}" method="POST">
+                <div class="qm-modal-body">
+                    <input type="text" name="question_text" class="form-control mb-2" value="{{ question.question_text }}" required>
+                    <div class="row g-2">
+                        <div class="col-6"><input type="text" name="option_a" class="form-control" value="{{ question.option_a }}" required></div>
+                        <div class="col-6"><input type="text" name="option_b" class="form-control" value="{{ question.option_b }}" required></div>
+                        <div class="col-6"><input type="text" name="option_c" class="form-control" value="{{ question.option_c }}" required></div>
+                        <div class="col-6"><input type="text" name="option_d" class="form-control" value="{{ question.option_d }}" required></div>
+                        <div class="col-6">
+                            <select name="correct_option" class="form-select">
+                                {% for o in ['A','B','C','D'] %}<option value="{{ o }}" {% if question.correct_option == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6"><input type="number" name="marks" class="form-control" value="{{ question.marks }}" min="1" required></div>
+                    </div>
+                </div>
+                <div class="qm-modal-foot"><button type="submit" class="qm-btn qm-btn-primary qm-btn-sm">Save changes</button></div>
+            </form>
+        </div>
+    </div>
+{% endfor %}
+{% endblock %}

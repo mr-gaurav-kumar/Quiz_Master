@@ -1,0 +1,35 @@
+{% extends "admin_base.html" %}
+{% block title %}Question analytics — Quiz Master Admin{% endblock %}
+{% block content %}
+<div class="qm-admin-head">
+  <span class="qm-eyebrow mb-2"><span class="qm-dot"></span> Insights</span>
+  <h1 class="fw-bold mb-1" style="font-size:clamp(1.6rem,3vw,2.2rem);">Question analytics</h1>
+  <p class="qm-muted mb-0">Which questions students get wrong most often (hardest first).</p>
+</div>
+<div class="qm-admin-body">
+  <div class="qm-card">
+    <div class="table-responsive p-2">
+      {% if items %}
+      <table class="table table-dark align-middle mb-0">
+        <thead><tr><th>Paper</th><th>Question</th><th>Attempts</th><th>Correct %</th><th style="width:160px;">Difficulty (actual)</th></tr></thead>
+        <tbody>
+          {% for s in items %}
+          <tr>
+            <td class="qm-muted">{{ s.paper }}</td>
+            <td class="fw-medium">{{ s.q }}</td>
+            <td class="qm-dim">{{ s.total }}</td>
+            <td class="fw-semibold">{{ s.rate }}%</td>
+            <td>
+              <div class="qm-progress" style="height:8px;"><div class="qm-progress-bar" style="width:{{ s.rate }}%;background:{% if s.rate < 40 %}var(--qm-rose){% elif s.rate < 70 %}var(--qm-amber){% else %}var(--qm-mint){% endif %};"></div></div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="qm-dim text-center py-4 mb-0">No attempt data yet — analytics appear once students answer questions.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

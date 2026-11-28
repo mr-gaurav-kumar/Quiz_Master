@@ -1,0 +1,105 @@
+{% extends "user_base.html" %}
+{% block title %}Review — {{ chapter.name }}{% endblock %}
+{% block shell_class %}has-sidebar{% endblock %}
+{% block sidebar %}{% include "_user_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:820px;">
+  <a href="{{ url_for('my_attempts') }}" class="qm-btn qm-btn-ghost qm-btn-sm mb-3"><i class="bi bi-arrow-left"></i> My attempts</a>
+
+  <div class="qm-card p-3 p-md-4 mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div>
+        <div class="qm-dim" style="font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;">{{ subject.examn_name }} · Attempt #{{ attempt_number }}</div>
+        <h1 class="fw-bold mt-1 mb-0" style="font-size:1.4rem;">{{ chapter.name }}</h1>
+      </div>
+      <div class="text-end">
+        <div class="qm-stat-n qm-grad-text" style="font-size:1.9rem;">{{ score }}%</div>
+        <div class="qm-dim" style="font-size:.82rem;">{{ earned }}/{{ total }} marks · {{ correct_count }}/{{ q_count }} correct{% if time_taken %} · {{ time_taken // 60 }}m {{ '%02d'|format(time_taken % 60) }}s{% endif %}</div>
+        <div class="qm-dim" style="font-size:.78rem;">Pass mark: {{ passmark }}%</div>
+        {% if passed %}<a href="{{ url_for('certificate', chapter_id=chapter.id, attempt_number=attempt_number) }}" class="qm-btn qm-btn-primary qm-btn-sm mt-2"><i class="bi bi-award"></i> Certificate</a>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if remark %}
+  <div class="qm-remark qm-remark-{{ remark.tone }} mb-4">
+    <div class="qm-remark-title">{{ remark.title }}</div>
+    <div class="qm-remark-msg">{{ remark.msg }}</div>
+  </div>
+  {% endif %}
+
+  {% for item in items %}
+  {% set q = item.q %}
+  <div class="qm-card p-3 p-md-4 mb-3">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <div class="qm-q-label">Question {{ loop.index }} · {{ q.marks }} mark(s)</div>
+      {% if item.is_correct %}
+        <span class="qm-badge easy"><i class="bi bi-check-lg"></i> Correct</span>
+      {% elif not item.answered %}
+        <span class="qm-badge" style="color:var(--qm-dim);"><i class="bi bi-dash-lg"></i> Not answered</span>
+      {% else %}
+        <span class="qm-badge hard"><i class="bi bi-x-lg"></i> Wrong</span>
+      {% endif %}
+    </div>
+    <h5 class="fw-semibold mt-1 mb-2">{{ q.question_text }}</h5>
+    <div class="d-flex gap-2 mb-3">
+      <button class="qm-btn qm-btn-ghost qm-btn-sm qm-bm-btn {% if q.id in bookmarked %}is-on{% endif %}" data-qid="{{ q.id }}">
+        <i class="bi {% if q.id in bookmarked %}bi-bookmark-fill{% else %}bi-bookmark{% endif %}"></i> <span class="qm-bm-label">{% if q.id in bookmarked %}Saved{% else %}Save{% endif %}</span>
+      </button>
+      {% if not item.is_correct %}
+      <button class="qm-btn qm-btn-ghost qm-btn-sm qm-explain-btn" data-qid="{{ q.id }}"><i class="bi bi-stars"></i> Explain</button>
+      {% endif %}
+    </div>
+    <div class="qm-explain" id="explain{{ q.id }}" style="display:none;"></div>
+    <div class="qm-opts">
+      {% for opt, val in [(q.option_a,'A'),(q.option_b,'B'),(q.option_c,'C'),(q.option_d,'D')] %}
+        {% set is_right = (val == q.correct_option) %}
+        {% set is_picked = (val == item.selected) %}
+        <div class="qm-opt-review {% if is_right %}is-right{% elif is_picked %}is-wrong{% endif %}">
+          <span class="qm-opt-key">{{ val }}</span>
+          <span class="qm-opt-body">{{ opt }}</span>
+          {% if is_right %}<span class="qm-opt-tag ok"><i class="bi bi-check-lg"></i> Correct answer</span>
+          {% elif is_picked %}<span class="qm-opt-tag bad"><i class="bi bi-x-lg"></i> Your answer</span>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+
+  <a href="{{ url_for('user_dashboard') }}" class="qm-btn qm-btn-primary w-100 mb-5">Back to exams</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('click', function (e) {
+  var bm = e.target.closest('.qm-bm-btn');
+  if (bm) {
+    fetch('/bookmark/' + bm.getAttribute('data-qid'), { method: 'POST' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) return;
+        bm.classList.toggle('is-on', d.bookmarked);
+        bm.querySelector('i').className = 'bi ' + (d.bookmarked ? 'bi-bookmark-fill' : 'bi-bookmark');
+        bm.querySelector('.qm-bm-label').textContent = d.bookmarked ? 'Saved' : 'Save';
+      });
+    return;
+  }
+  var ex = e.target.closest('.qm-explain-btn');
+  if (ex) {
+    var qid = ex.getAttribute('data-qid');
+    var box = document.getElementById('explain' + qid);
+    box.style.display = 'block';
+    box.innerHTML = '<span class="qm-dim"><i class="bi bi-hourglass-split"></i> Generating explanation…</span>';
+    ex.disabled = true;
+    fetch('/explain/' + qid).then(function (r) { return r.json(); }).then(function (d) {
+      ex.disabled = false;
+      box.innerHTML = d.ok ? '<i class="bi bi-stars"></i> ' + d.explanation
+                           : '<span class="qm-dim">' + (d.error || 'Could not generate an explanation.') + '</span>';
+    }).catch(function () { ex.disabled = false; box.innerHTML = '<span class="qm-dim">Request failed.</span>'; });
+    return;
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,244 @@
+{% extends "user_base.html" %}
+
+{% block title %}{{ chapter_name }} — Exam{% endblock %}
+
+{% block extrem_top_right_navbar %}
+<button type="button" id="qmFocusBtn" class="qm-btn qm-btn-ghost qm-btn-sm" title="Focus mode">
+  <i class="bi bi-fullscreen"></i> <span class="qm-focus-label">Focus</span>
+</button>
+<a href="{{ url_for('user_dashboard') }}" class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-x-lg"></i> Exit</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- ===== Pre-start screen ===== -->
+<div class="qm-exam-intro" id="qmExamIntro">
+  <div class="qm-card p-4 p-md-5 text-center" style="max-width:520px;">
+    <div class="qm-ico mx-auto"><i class="bi bi-journal-text"></i></div>
+    <h1 class="fw-bold mb-1" style="font-size:1.5rem;">{{ chapter_name }}</h1>
+    <p class="qm-muted mb-4">Read this before you begin.</p>
+    <div class="row g-2 mb-4">
+      <div class="col-4"><div class="qm-chapter flex-column" style="gap:.2rem;"><span class="fw-bold" style="font-size:1.3rem;">{{ time_limit }}</span><small class="qm-dim">minutes</small></div></div>
+      <div class="col-4"><div class="qm-chapter flex-column" style="gap:.2rem;"><span class="fw-bold" style="font-size:1.3rem;">{{ questions|length }}</span><small class="qm-dim">questions</small></div></div>
+      <div class="col-4"><div class="qm-chapter flex-column" style="gap:.2rem;"><span class="fw-bold" style="font-size:1.3rem;">{{ questions|sum(attribute='marks') }}</span><small class="qm-dim">marks</small></div></div>
+    </div>
+    <ul class="qm-intro-rules">
+      <li><i class="bi bi-stopwatch"></i> The timer stays fixed at the top the whole time.</li>
+      <li><i class="bi bi-send"></i> The paper auto-submits when time runs out — your answers save automatically.</li>
+      <li><i class="bi bi-fullscreen"></i> In <strong>Focus mode</strong> you answer one question at a time (Prev / Mark / Skip / Next).</li>
+      <li><i class="bi bi-ui-checks"></i> All questions are objective — pick one option each.</li>
+    </ul>
+    <button type="button" id="qmStartBtn" class="qm-btn qm-btn-primary qm-btn-lg w-100 mt-3">Start exam <span class="qm-arrow">&rarr;</span></button>
+    <a href="{{ url_for('user_dashboard') }}" class="qm-btn qm-btn-ghost qm-btn-sm mt-2 w-100">Back to dashboard</a>
+  </div>
+</div>
+
+<!-- ===== Fixed timer bar ===== -->
+<div class="qm-timer-bar" id="qmTimerBar" data-minutes="{{ time_limit }}">
+  <div class="container d-flex align-items-center gap-3">
+    <div class="qm-timer-title"><strong>{{ chapter_name }}</strong><span class="qm-dim d-none d-sm-inline"> · {{ difficulty }} · {{ questions|length }} Q</span></div>
+    <div class="qm-timer-right">
+      <span class="qm-dim d-none d-md-inline" style="font-size:.8rem;"><span id="qmAnswered">0</span>/{{ questions|length }} answered</span>
+      <div id="qmTimer" class="qm-timer"><i class="bi bi-stopwatch"></i> <span id="qmTimerText">{{ '%02d'|format(time_limit) }}:00</span></div>
+      <button type="button" class="qm-btn qm-btn-ghost qm-btn-sm qm-focus-toggle" title="Focus mode"><i class="bi bi-fullscreen"></i></button>
+      <a href="{{ url_for('user_dashboard') }}" class="qm-btn qm-btn-ghost qm-btn-sm" title="Exit exam"><i class="bi bi-x-lg"></i></a>
+    </div>
+  </div>
+  <div class="qm-progress"><div id="qmProgressBar" class="qm-progress-bar" style="width:0%"></div></div>
+  <!-- question palette (focus mode only) -->
+  <div class="qm-palette-wrap"><div class="container"><div class="qm-palette" id="qmPalette"></div></div></div>
+</div>
+
+<div class="container qm-exam-wrap" style="max-width: 820px;">
+  <form id="exam-form" method="POST" action="{{ url_for('submit_exam') }}">
+    <input type="hidden" name="chapter_id" value="{{ chapter_id or '' }}">
+    <input type="hidden" name="user_id" value="{{ user.id }}">
+    <input type="hidden" name="time_taken" id="qmTimeTaken" value="0">
+
+    {% for question in questions %}
+    <div class="qm-card qm-q-card p-3 p-md-4 mb-3" data-qi="{{ loop.index0 }}">
+      <div class="d-flex justify-content-between align-items-center gap-2">
+        <div class="qm-q-label">Question {{ loop.index }} · {{ question.marks }} mark(s) <span class="qm-marked-tag"><i class="bi bi-flag-fill"></i> Marked</span></div>
+        <div class="qm-card-actions">
+          <button type="button" class="qm-btn qm-btn-ghost qm-btn-sm" data-card-mark title="Mark for review"><i class="bi bi-flag"></i> Mark</button>
+          <button type="button" class="qm-btn qm-btn-ghost qm-btn-sm" data-card-clear title="Clear answer"><i class="bi bi-eraser"></i> Clear</button>
+        </div>
+      </div>
+      <h5 class="fw-semibold mt-1 mb-3">{{ question.question_text }}</h5>
+      <div class="qm-opts">
+        {% for opt, val in [(question.option_a,'A'),(question.option_b,'B'),(question.option_c,'C'),(question.option_d,'D')] %}
+        <label class="qm-opt-pick">
+          <input class="qm-opt-radio" type="radio" name="{{ question.id }}" value="{{ val }}">
+          <span class="qm-opt-key">{{ val }}</span>
+          <span class="qm-opt-body">{{ opt }}</span>
+          <i class="bi bi-check-lg qm-opt-check"></i>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+
+    <!-- Stepper (focus mode) -->
+    <div class="qm-stepper" id="qmStepper">
+      <button type="button" class="qm-btn qm-btn-ghost" data-step="prev"><i class="bi bi-chevron-left"></i> Prev</button>
+      <button type="button" class="qm-btn qm-btn-ghost" id="qmMarkBtn" data-step="mark"><i class="bi bi-flag"></i> <span>Mark</span></button>
+      <button type="button" class="qm-btn qm-btn-ghost" data-step="clear" title="Clear selected answer"><i class="bi bi-eraser"></i> Clear</button>
+      <button type="button" class="qm-btn qm-btn-ghost" data-step="skip">Skip</button>
+      <button type="button" class="qm-btn qm-btn-primary" id="qmNextBtn" data-step="next">Next <i class="bi bi-chevron-right"></i></button>
+      <button type="submit" class="qm-btn qm-btn-primary" id="qmStepSubmit" style="display:none;"><i class="bi bi-send"></i> Submit</button>
+    </div>
+
+    <!-- Scroll-mode submit -->
+    <button type="submit" class="qm-btn qm-btn-primary qm-btn-lg w-100 mb-5 qm-scroll-submit"><i class="bi bi-send"></i> Submit exam</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var form   = document.getElementById('exam-form');
+  var intro  = document.getElementById('qmExamIntro');
+  var bar    = document.getElementById('qmTimerBar');
+  var timer  = document.getElementById('qmTimer');
+  var text   = document.getElementById('qmTimerText');
+  var answeredEl = document.getElementById('qmAnswered');
+  var progress   = document.getElementById('qmProgressBar');
+  var taken  = document.getElementById('qmTimeTaken');
+  var palette = document.getElementById('qmPalette');
+  var cards  = Array.prototype.slice.call(form.querySelectorAll('.qm-q-card'));
+  var total  = cards.length;
+
+  var minutes = parseInt(bar.getAttribute('data-minutes'), 10) || 20;
+  var remaining = minutes * 60, elapsed = 0, iv = null;
+  var submitted = false, started = false, current = 0;
+
+  // ---------- progress + palette ----------
+  function isAnswered(card) { return !!card.querySelector('.qm-opt-radio:checked'); }
+  function updateProgress() {
+    var n = cards.filter(isAnswered).length;
+    answeredEl.textContent = n;
+    progress.style.width = total ? (n / total * 100) + '%' : '0%';
+  }
+  function buildPalette() {
+    palette.innerHTML = '';
+    cards.forEach(function (card, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'qm-dot';
+      b.textContent = (i + 1);
+      b.addEventListener('click', function () { goTo(i); });
+      palette.appendChild(b);
+    });
+  }
+  function refreshPalette() {
+    Array.prototype.forEach.call(palette.children, function (dot, i) {
+      dot.classList.toggle('is-current', i === current);
+      dot.classList.toggle('is-answered', isAnswered(cards[i]));
+      dot.classList.toggle('is-marked', cards[i].classList.contains('is-marked'));
+    });
+  }
+
+  form.addEventListener('change', function (e) {
+    if (e.target.classList.contains('qm-opt-radio')) {
+      var card = e.target.closest('.qm-q-card');
+      if (card) card.classList.add('is-answered-state');
+      updateProgress(); refreshPalette();
+    }
+  });
+
+  // ---------- stepper ----------
+  var markBtn = document.getElementById('qmMarkBtn');
+  var nextBtn = document.getElementById('qmNextBtn');
+  var stepSubmit = document.getElementById('qmStepSubmit');
+  function showStep() {
+    cards.forEach(function (c, i) { c.classList.toggle('is-current', i === current); });
+    var onLast = current === total - 1;
+    nextBtn.style.display = onLast ? 'none' : '';
+    stepSubmit.style.display = onLast ? '' : 'none';
+    markBtn.classList.toggle('is-active', cards[current].classList.contains('is-marked'));
+    refreshPalette();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function goTo(i) { current = Math.max(0, Math.min(total - 1, i)); showStep(); }
+  document.addEventListener('click', function (e) {
+    var step = e.target.closest('[data-step]');
+    if (!step) return;
+    var act = step.getAttribute('data-step');
+    if (act === 'next' || act === 'skip') goTo(current + 1);
+    else if (act === 'prev') goTo(current - 1);
+    else if (act === 'mark') {
+      cards[current].classList.toggle('is-marked');
+      markBtn.classList.toggle('is-active', cards[current].classList.contains('is-marked'));
+      refreshPalette();
+    }
+    else if (act === 'clear') {
+      cards[current].querySelectorAll('.qm-opt-radio:checked').forEach(function (r) { r.checked = false; });
+      cards[current].classList.remove('is-answered-state');
+      updateProgress(); refreshPalette();
+    }
+  });
+
+  // ---------- per-question Mark / Clear (normal mode) ----------
+  document.addEventListener('click', function (e) {
+    var m = e.target.closest('[data-card-mark]');
+    if (m) {
+      var card = m.closest('.qm-q-card');
+      card.classList.toggle('is-marked');
+      m.classList.toggle('is-active', card.classList.contains('is-marked'));
+      refreshPalette();
+      return;
+    }
+    var cl = e.target.closest('[data-card-clear]');
+    if (cl) {
+      var card2 = cl.closest('.qm-q-card');
+      card2.querySelectorAll('.qm-opt-radio:checked').forEach(function (r) { r.checked = false; });
+      card2.classList.remove('is-answered-state');
+      updateProgress(); refreshPalette();
+    }
+  });
+
+  // ---------- timer ----------
+  function render() {
+    var m = Math.floor(remaining / 60), s = remaining % 60;
+    text.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    timer.classList.toggle('is-warning', remaining <= 60);
+    timer.classList.toggle('is-danger', remaining <= 15);
+  }
+  function tick() {
+    remaining--; elapsed++; taken.value = elapsed;
+    if (remaining <= 0) { remaining = 0; render(); clearInterval(iv); autoSubmit(); return; }
+    render();
+  }
+  function autoSubmit() { if (submitted) return; submitted = true; taken.value = elapsed; form.submit(); }
+
+  function startExam() {
+    if (started) return;
+    started = true;
+    intro.classList.add('is-hidden');
+    document.body.classList.add('qm-exam-live');
+    buildPalette(); showStep(); updateProgress(); render();
+    iv = setInterval(tick, 1000);
+  }
+  document.getElementById('qmStartBtn').addEventListener('click', startExam);
+  form.addEventListener('submit', function () { submitted = true; taken.value = elapsed; clearInterval(iv); });
+  window.addEventListener('beforeunload', function (e) { if (started && !submitted) { e.preventDefault(); e.returnValue = ''; } });
+
+  // ---------- focus mode ----------
+  function toggleFocus() {
+    var on = document.documentElement.classList.toggle('qm-focus');
+    try { localStorage.setItem('qm-focus', on ? '1' : '0'); } catch (err) {}
+    if (on && started) showStep();
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('#qmFocusBtn') || e.target.closest('.qm-focus-toggle')) toggleFocus();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && document.documentElement.classList.contains('qm-focus')) toggleFocus();
+  });
+  try { if (localStorage.getItem('qm-focus') === '1') document.documentElement.classList.add('qm-focus'); } catch (err) {}
+
+  render();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "user_base.html" %}
+
+{% block title %}Log in — Quiz Master{% endblock %}
+
+{% block extrem_top_right_navbar %}
+<a href="{{ url_for('index') }}" class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-arrow-left"></i> Home</a>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="qm-auth-split">
+
+    <!-- Brand panel -->
+    <aside class="qm-auth-aside qm-reveal">
+      <div>
+        <div class="qm-aside-logo">
+          <img src="{{ url_for('static', filename='quizmaster-logo.png') }}?v=2" alt="Quiz Master">
+        </div>
+        <h2>Welcome back.<br>Ready for the next paper?</h2>
+        <p class="qm-aside-lead">Pick up right where you left off — your attempts and scores are waiting.</p>
+
+        <div class="qm-aside-list">
+          <div class="qm-aside-item"><i class="bi bi-lightning-charge"></i> Instant, marks-weighted scoring</div>
+          <div class="qm-aside-item"><i class="bi bi-graph-up-arrow"></i> Every attempt tracked over time</div>
+          <div class="qm-aside-item"><i class="bi bi-shield-check"></i> Secure, approved accounts</div>
+        </div>
+      </div>
+      <div class="qm-aside-foot">Where Knowledge Meets Competition.</div>
+    </aside>
+
+    <!-- Form -->
+    <div class="qm-auth-form-wrap">
+      <div class="qm-auth-card qm-reveal">
+        <span class="qm-eyebrow"><span class="qm-dot"></span> Log in</span>
+        <h1>Sign in to Quiz Master</h1>
+        <p class="qm-auth-sub">Enter your details to continue.</p>
+
+        <form action="{{ url_for('login') }}" method="POST" novalidate>
+          <div class="qm-field">
+            <label for="email">Email</label>
+            <div class="qm-input-ico">
+              <i class="bi bi-envelope"></i>
+              <input type="email" id="email" name="email" class="qm-input" placeholder="you@example.com" autocomplete="email" required>
+            </div>
+          </div>
+
+          <div class="qm-field">
+            <label for="password">Password</label>
+            <div class="qm-input-ico">
+              <i class="bi bi-lock"></i>
+              <input type="password" id="password" name="password" class="qm-input" placeholder="••••••••" autocomplete="current-password" required style="padding-right:2.8rem;">
+              <button type="button" id="qmTogglePw" class="btn btn-sm position-absolute end-0 top-50 translate-middle-y me-1 qm-muted" aria-label="Show password" style="background:none;border:none;">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="qm-btn qm-btn-primary w-100 mt-2">Log in <span class="qm-arrow">&rarr;</span></button>
+        </form>
+
+        <div class="qm-auth-foot">Don't have an account? <a href="{{ url_for('signup') }}" class="qm-link">Sign up</a></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var btn = document.getElementById('qmTogglePw'), input = document.getElementById('password');
+  if (!btn || !input) return;
+  btn.addEventListener('click', function () {
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.innerHTML = show ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  });
+})();
+</script>
+{% endblock %}

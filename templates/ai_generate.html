@@ -1,0 +1,60 @@
+{% extends "admin_base.html" %}
+{% block title %}Generate with AI — Quiz Master Admin{% endblock %}
+
+{% block content %}
+<div class="qm-admin-head">
+    <a href="{{ url_for('admin_dashboard') }}" class="qm-btn qm-btn-ghost qm-btn-sm mb-3"><i class="bi bi-arrow-left"></i> Back</a>
+    <span class="qm-eyebrow mb-2"><span class="qm-dot"></span> AI paper builder</span>
+    <h1 class="fw-bold mb-1" style="font-size:clamp(1.6rem,3vw,2.2rem);">Generate a paper with AI ✨</h1>
+    <p class="qm-muted mb-0">Pick a subject, difficulty and count — AI drafts the questions and you review every one before saving.</p>
+</div>
+
+<div class="qm-admin-body">
+    <div class="qm-card p-4" style="max-width:640px;">
+        <form method="POST" action="{{ url_for('ai_generate') }}">
+            <div class="qm-field-row">
+                <div class="qm-field">
+                    <label for="subject">Subject</label>
+                    <div class="qm-input-ico"><i class="bi bi-collection"></i>
+                        <input type="text" id="subject" name="subject" class="qm-input" placeholder="e.g. Python, DBMS" value="{{ subject or '' }}" required>
+                    </div>
+                </div>
+                <div class="qm-field">
+                    <label for="paper">Paper name</label>
+                    <div class="qm-input-ico"><i class="bi bi-journal-text"></i>
+                        <input type="text" id="paper" name="paper" class="qm-input" placeholder="e.g. Python Set 3" value="{{ paper or '' }}" required>
+                    </div>
+                </div>
+            </div>
+            <div class="qm-field-row">
+                <div class="qm-field">
+                    <label for="count">Number of questions</label>
+                    <div class="qm-input-ico"><i class="bi bi-list-ol"></i>
+                        <input type="number" id="count" name="count" class="qm-input" min="5" max="40" value="{{ count or 20 }}">
+                    </div>
+                </div>
+                <div class="qm-field">
+                    <label for="difficulty">Difficulty</label>
+                    <div class="qm-input-ico"><i class="bi bi-bar-chart"></i>
+                        <select id="difficulty" name="difficulty" class="qm-input qm-select">
+                            {% for d in ['Easy','Medium','Hard'] %}
+                            <option value="{{ d }}" {% if difficulty == d %}selected{% endif %}>{{ d }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="qm-field" style="max-width:220px;">
+                <label for="time_limit">Time limit (minutes)</label>
+                <div class="qm-input-ico"><i class="bi bi-clock"></i>
+                    <input type="number" id="time_limit" name="time_limit" class="qm-input" min="1" max="180" value="{{ time_limit or 20 }}">
+                </div>
+            </div>
+            <button type="submit" class="qm-btn qm-btn-primary mt-2"><i class="bi bi-stars"></i> Generate questions</button>
+        </form>
+        <p class="qm-dim mt-3 mb-0" style="font-size:.8rem;">
+            <i class="bi bi-info-circle"></i> Needs a free Gemini API key in <code>config.py</code>. Nothing is saved until you review and confirm.
+        </p>
+    </div>
+</div>
+{% endblock %}

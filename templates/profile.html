@@ -1,0 +1,55 @@
+{% extends "user_base.html" %}
+{% block title %}Profile — Quiz Master{% endblock %}
+{% block shell_class %}has-sidebar{% endblock %}
+{% block sidebar %}{% include "_user_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:860px;">
+  <span class="qm-eyebrow mb-2"><span class="qm-dot"></span> Account</span>
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <h1 class="fw-bold mb-0" style="font-size:clamp(1.6rem,3vw,2.2rem);">My profile</h1>
+    <a href="{{ url_for('edit_profile') }}" class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-pencil"></i> Edit profile</a>
+  </div>
+
+  <div class="qm-card p-4 mb-3">
+    <div class="d-flex align-items-center gap-3 mb-4">
+      {% if user.avatar %}
+      <img src="{{ url_for('static', filename='uploads/avatars/' + user.avatar) }}" class="qm-avatar qm-avatar-lg" alt="{{ user.username }}">
+      {% else %}
+      <div class="qm-ico" style="width:62px;height:62px;font-size:1.6rem;margin:0;">{{ user.username[0]|upper }}</div>
+      {% endif %}
+      <div>
+        <h2 class="mb-0" style="font-size:1.3rem;">{{ user.username }}</h2>
+        <div class="qm-muted" style="font-size:.9rem;">{{ user.email }}</div>
+        <div class="mt-2">
+          {% if user.approved %}<span class="qm-badge easy">Approved</span>
+          {% else %}<span class="qm-badge" style="color:var(--qm-amber);border-color:rgba(251,191,36,.3);">Pending approval</span>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      {% for label, value, icon in [
+          ('Date of birth', user.dob.strftime('%d %b %Y') if user.dob else None, 'calendar3'),
+          ('Age', age, 'person'),
+          ('Gender', user.gender, 'person-badge'),
+          ('Class', user.student_class, 'mortarboard'),
+          ('Institution', user.institution, 'building'),
+          ('Location', user.location, 'geo-alt') ] %}
+      <div class="col-md-4 col-6">
+        <div class="qm-chapter" style="flex-direction:column;align-items:flex-start;gap:.25rem;">
+          <small class="qm-dim" style="letter-spacing:.08em;text-transform:uppercase;font-size:.68rem;"><i class="bi bi-{{ icon }}"></i> {{ label }}</small>
+          <span class="fw-medium">{{ value if value else '—' }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-md-4"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ attempts_count }}</div><div class="qm-stat-l">Attempts</div></div></div>
+    <div class="col-md-4"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ avg }}%</div><div class="qm-stat-l">Average</div></div></div>
+    <div class="col-md-4"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ best }}%</div><div class="qm-stat-l">Best score</div></div></div>
+  </div>
+</div>
+{% endblock %}

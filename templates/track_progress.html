@@ -1,0 +1,180 @@
+{% extends "user_base.html" %}
+
+{% block title %}Your progress — Quiz Master{% endblock %}
+{% block shell_class %}has-sidebar{% endblock %}
+{% block sidebar %}{% include "_user_sidebar.html" %}{% endblock %}
+
+{% block extrem_top_right_navbar %}
+<a href="{{ url_for('user_dashboard') }}" class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-arrow-left"></i> Dashboard</a>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <span class="qm-eyebrow mb-2"><span class="qm-dot"></span> Your progress</span>
+  <h1 class="fw-bold mb-1" style="font-size:clamp(1.6rem,3vw,2.2rem);">Track your progress 📊</h1>
+  <p class="qm-muted mb-4">Scores are weighted by question marks.</p>
+
+  <!-- Tiles -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-2 col-4"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ attempted_count }}</div><div class="qm-stat-l">Attempts</div></div></div>
+    <div class="col-md-2 col-4"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ completed_count }}</div><div class="qm-stat-l">Passed</div></div></div>
+    <div class="col-md-2 col-4"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ best_score }}%</div><div class="qm-stat-l">Best</div></div></div>
+    <div class="col-md-2 col-6"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ avg_score }}%</div><div class="qm-stat-l">Average</div></div></div>
+    <div class="col-md-4 col-6">
+      <div class="qm-card qm-stat" style="background:var(--qm-grad-soft);">
+        <div class="qm-stat-n qm-grad-text">{% if global_rank %}#{{ global_rank }}{% else %}—{% endif %}</div>
+        <div class="qm-stat-l">Global rank{% if global_rank %} · of {{ total_students }} · top {{ 100 - percentile }}%{% endif %}</div>
+      </div>
+    </div>
+  </div>
+
+  {% if quiz_attempts %}
+  <!-- Row 1: trend + rank -->
+  <div class="row g-3 mb-3">
+    <div class="col-lg-7">
+      <div class="qm-card p-3 p-md-4 h-100">
+        <h2 class="mb-1" style="font-size:1.02rem;">Score over attempts</h2>
+        <p class="qm-dim mb-3" style="font-size:.82rem;">Are you improving? Dashed line = 80% pass mark.</p>
+        <div style="height:270px;"><canvas id="progTrend"></canvas></div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="qm-card p-3 p-md-4 h-100">
+        <h2 class="mb-1" style="font-size:1.02rem;">You vs the class</h2>
+        <p class="qm-dim mb-3" style="font-size:.82rem;">Your average and best against the cohort average.</p>
+        <div style="height:270px;"><canvas id="progCohort"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: subject + difficulty -->
+  <div class="row g-3 mb-3">
+    <div class="col-lg-6">
+      <div class="qm-card p-3 p-md-4 h-100">
+        <h2 class="mb-1" style="font-size:1.02rem;">Average by subject</h2>
+        <p class="qm-dim mb-3" style="font-size:.82rem;">Your strong and weak subjects.</p>
+        <div style="height:280px;"><canvas id="progSubject"></canvas></div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="qm-card p-3 p-md-4 h-100">
+        <h2 class="mb-1" style="font-size:1.02rem;">Average by difficulty</h2>
+        <p class="qm-dim mb-3" style="font-size:.82rem;">How you handle Easy / Medium / Hard.</p>
+        <div style="height:280px;"><canvas id="progDiff"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: accuracy + time -->
+  <div class="row g-3 mb-4">
+    <div class="col-lg-4">
+      <div class="qm-card p-3 p-md-4 h-100">
+        <h2 class="mb-1" style="font-size:1.02rem;">Overall accuracy</h2>
+        <p class="qm-dim mb-3" style="font-size:.82rem;">Correct vs wrong answers.</p>
+        <div style="height:240px;"><canvas id="progAcc"></canvas></div>
+      </div>
+    </div>
+    <div class="col-lg-8">
+      <div class="qm-card p-3 p-md-4 h-100">
+        <h2 class="mb-1" style="font-size:1.02rem;">Time spent per attempt</h2>
+        <p class="qm-dim mb-3" style="font-size:.82rem;">Minutes taken on each paper.</p>
+        <div style="height:240px;"><canvas id="progTime"></canvas></div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Table -->
+  <div class="qm-card">
+    <div class="d-flex align-items-center gap-2 px-3 pt-3">
+      <i class="bi bi-table"></i><h2 class="mb-0" style="font-size:1.05rem;">Quiz performance</h2>
+    </div>
+    <div class="table-responsive p-2">
+      {% if quiz_attempts %}
+      <table class="table table-dark align-middle mb-0">
+        <thead><tr><th>Subject</th><th>Paper</th><th>Level</th><th>#</th><th>Score</th><th>Status</th><th class="text-end">Review</th></tr></thead>
+        <tbody>
+          {% for a in quiz_attempts %}
+          <tr>
+            <td class="qm-muted">{{ a.subject }}</td>
+            <td class="fw-medium">{{ a.paper }}</td>
+            <td><span class="qm-badge {{ a.difficulty|lower }}">{{ a.difficulty }}</span></td>
+            <td class="qm-dim">#{{ a.attempt }}</td>
+            <td class="fw-semibold">{{ a.score }}% <span class="qm-dim" style="font-size:.78rem;">({{ a.earned }}/{{ a.total }})</span></td>
+            <td>
+              {% if a.passed %}<span class="qm-badge easy">Passed</span>
+              {% elif a.score > 0 %}<span class="qm-badge" style="color:var(--qm-amber);border-color:rgba(251,191,36,.3);">Needs work</span>
+              {% else %}<span class="qm-badge hard">Poor</span>{% endif %}
+            </td>
+            <td class="text-end"><a href="{{ url_for('review_attempt', chapter_id=a.chapter_id, attempt_number=a.attempt) }}" class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-eye"></i></a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="qm-dim text-center py-4 mb-0">No attempts yet — take a paper and your charts will appear here.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if quiz_attempts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  if (!window.Chart) return;
+  var muted = getComputedStyle(document.documentElement).getPropertyValue('--qm-muted').trim() || '#98a2b3';
+  Chart.defaults.color = muted;
+  Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+  var line = 'rgba(255,255,255,.08)';
+  var gY = { grid: { color: line }, ticks: { color: muted }, beginAtZero: true, max: 100 };
+  var gYt = { grid: { color: line }, ticks: { color: muted }, beginAtZero: true };
+  var bare = { grid: { display: false }, ticks: { color: muted } };
+  var noleg = { legend: { display: false } };
+
+  // 1. trend
+  var t = document.getElementById('progTrend').getContext('2d');
+  var fill = t.createLinearGradient(0,0,0,270); fill.addColorStop(0,'rgba(99,102,241,.45)'); fill.addColorStop(1,'rgba(99,102,241,0)');
+  new Chart(t, { type:'line', data:{ labels:{{ trend_labels|tojson }}, datasets:[
+      { data:{{ trend_scores|tojson }}, borderColor:'#818cf8', backgroundColor:fill, fill:true, tension:.35, pointRadius:4, pointBackgroundColor:'#a855f7', borderWidth:2 },
+      { data: Array({{ trend_scores|length }}).fill(80), borderColor:'rgba(52,211,153,.7)', borderDash:[6,6], pointRadius:0, fill:false, borderWidth:1.5 } ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:noleg, scales:{ y:gY, x:bare } } });
+
+  // 2. cohort comparison
+  new Chart(document.getElementById('progCohort'), { type:'bar',
+    data:{ labels:['Your average','Your best','Class average'],
+           datasets:[{ data:[{{ avg_score }}, {{ best_score }}, {{ cohort_avg }}],
+             backgroundColor:['rgba(99,102,241,.85)','rgba(52,211,153,.85)','rgba(148,163,184,.6)'], borderRadius:8, maxBarThickness:52 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:noleg, scales:{ y:gY, x:bare } } });
+
+  // 3. by subject
+  new Chart(document.getElementById('progSubject'), { type:'bar',
+    data:{ labels:{{ subj_labels|tojson }}, datasets:[{ data:{{ subj_scores|tojson }}, backgroundColor:'rgba(34,211,238,.8)', borderRadius:7, maxBarThickness:22 }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:noleg, scales:{ x:gY, y:bare } } });
+
+  // 4. by difficulty
+  new Chart(document.getElementById('progDiff'), { type:'bar',
+    data:{ labels:{{ diff_labels|tojson }}, datasets:[{ data:{{ diff_scores|tojson }},
+      backgroundColor:['rgba(52,211,153,.85)','rgba(34,211,238,.85)','rgba(251,113,133,.85)'], borderRadius:8, maxBarThickness:60 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:noleg, scales:{ y:gY, x:bare } } });
+
+  // 5. accuracy
+  new Chart(document.getElementById('progAcc'), { type:'doughnut',
+    data:{ labels:['Correct','Wrong'], datasets:[{ data:[{{ correct_total }}, {{ wrong_total }}],
+      backgroundColor:['rgba(52,211,153,.9)','rgba(251,113,133,.8)'], borderWidth:0, hoverOffset:6 }] },
+    options:{ responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:12, color:muted } } } } });
+
+  // 6. time per attempt
+  {% if time_values %}
+  new Chart(document.getElementById('progTime'), { type:'bar',
+    data:{ labels:{{ time_labels|tojson }}, datasets:[{ data:{{ time_values|tojson }}, backgroundColor:'rgba(168,85,247,.8)', borderRadius:7, maxBarThickness:40 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:noleg, scales:{ y:gYt, x:bare } } });
+  {% else %}
+  document.getElementById('progTime').closest('.qm-card').querySelector('[style*="height"]').innerHTML = '<p class="qm-dim" style="padding:2rem;text-align:center;">No timing data yet.</p>';
+  {% endif %}
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,260 @@
+{% extends "user_base.html" %}
+
+{% block title %}Quiz Master — practice exams that show you where you stand{% endblock %}
+
+{% block extrem_top_right_navbar %}
+<a href="{{ url_for('login') }}" class="qm-btn qm-btn-ghost qm-btn-sm">Log in</a>
+<a href="{{ url_for('signup') }}" class="qm-btn qm-btn-primary qm-btn-sm d-none d-sm-inline-flex">Get started</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- ============ HERO ============ -->
+<section class="qm-hero">
+  <div class="container">
+    <span class="qm-eyebrow qm-reveal"><span class="qm-dot"></span> Now open for the 2026 session</span>
+
+    <h1 class="qm-reveal">
+      Practice papers that<br>
+      tell you <span class="qm-grad-text">where you stand.</span>
+    </h1>
+
+    <p class="qm-sub qm-reveal">
+      Subject-wise papers, timed attempts, instant scoring and a progress trail you can
+      actually read. Built for students who want signal, not a score screenshot.
+    </p>
+
+    <div class="qm-hero-actions qm-reveal">
+      <a href="{{ url_for('signup') }}" class="qm-btn qm-btn-primary qm-btn-lg">
+        Start practising <span class="qm-arrow">&rarr;</span>
+      </a>
+      <a href="#features" class="qm-btn qm-btn-ghost qm-btn-lg">
+        <i class="bi bi-play-circle"></i> See how it works
+      </a>
+    </div>
+
+    <!-- app preview -->
+    <div class="qm-shot qm-reveal">
+      <div class="qm-shot-bar">
+        <i></i><i></i><i></i>
+        <span class="qm-shot-url">quizmaster.local / exam / data-structures &mdash; paper 2</span>
+      </div>
+      <div class="qm-shot-body">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div class="d-flex align-items-center gap-2">
+            <span class="qm-eyebrow" style="padding:.3rem .7rem; font-size:.66rem;">Attempt 2</span>
+            <span class="qm-dim" style="font-size:.8rem;">12 questions &middot; 24 marks</span>
+          </div>
+          <div class="d-flex align-items-center gap-2" style="font-size:.82rem; color:var(--qm-mint);">
+            <i class="bi bi-stopwatch"></i> 18:42 left
+          </div>
+        </div>
+
+        <div class="qm-q">
+          <div class="qm-q-label">Question 4 &middot; 2 marks</div>
+          <div class="qm-q-text">Which traversal of a binary search tree returns keys in sorted order?</div>
+          <div class="qm-opt"><span class="qm-key">A</span> Pre-order</div>
+          <div class="qm-opt is-picked"><span class="qm-key">B</span> In-order</div>
+          <div class="qm-opt"><span class="qm-key">C</span> Post-order</div>
+          <div class="qm-opt"><span class="qm-key">D</span> Level-order</div>
+        </div>
+
+        <div class="qm-q">
+          <div class="qm-q-label">Question 5 &middot; 2 marks</div>
+          <div class="qm-q-text">Average-case lookup cost in a hash table with chaining?</div>
+          <div class="qm-opt"><span class="qm-key">A</span> O(n)</div>
+          <div class="qm-opt is-picked"><span class="qm-key">B</span> O(1)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MARQUEE ============ -->
+<div class="qm-strip">
+  <div class="qm-marquee">
+    {% for i in range(2) %}
+      <span>Subject-wise papers</span>
+      <span>&bull;</span>
+      <span>Timed attempts</span>
+      <span>&bull;</span>
+      <span>Instant scoring</span>
+      <span>&bull;</span>
+      <span>Attempt history</span>
+      <span>&bull;</span>
+      <span>Admin controls</span>
+      <span>&bull;</span>
+      <span>Progress analytics</span>
+      <span>&bull;</span>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- ============ FEATURES (bento) ============ -->
+<section class="qm-section" id="features">
+  <div class="container">
+    <div class="qm-section-head qm-reveal">
+      <span class="qm-eyebrow">Features</span>
+      <h2>Everything a practice session actually needs.</h2>
+      <p>No dashboards full of numbers nobody reads. Four things done properly: pick a paper, sit it, get scored, see the trend.</p>
+    </div>
+
+    <div class="qm-bento">
+
+      <div class="qm-card qm-card-hover is-wide qm-reveal">
+        <div class="qm-ico"><i class="bi bi-collection"></i></div>
+        <h3>Subject &rarr; paper structure</h3>
+        <p>Every subject holds multiple papers, every paper holds its own question bank. Add a chapter and it is live immediately &mdash; no re-deploy, no migrations.</p>
+      </div>
+
+      <div class="qm-card qm-card-hover is-wide qm-reveal">
+        <div class="qm-ico" style="background:linear-gradient(140deg, rgba(52,211,153,.18), rgba(34,211,238,.1));"><i class="bi bi-stopwatch"></i></div>
+        <h3>Timed, single-screen attempts</h3>
+        <p>All questions on one page with a running clock. Pick an option, move on. Submission is one POST &mdash; nothing lost to a flaky tab.</p>
+      </div>
+
+      <div class="qm-card qm-card-hover qm-reveal">
+        <div class="qm-ico" style="background:linear-gradient(140deg, rgba(251,191,36,.18), rgba(251,113,133,.1));"><i class="bi bi-lightning-charge"></i></div>
+        <h3>Scored on submit</h3>
+        <p>Marks-weighted, not just question count.</p>
+      </div>
+
+      <div class="qm-card qm-card-hover qm-reveal">
+        <div class="qm-ico" style="background:linear-gradient(140deg, rgba(168,85,247,.2), rgba(99,102,241,.1));"><i class="bi bi-graph-up-arrow"></i></div>
+        <h3>Attempt history</h3>
+        <p>Every attempt kept separately so you can see improvement.</p>
+      </div>
+
+      <div class="qm-card qm-card-hover qm-reveal">
+        <div class="qm-ico" style="background:linear-gradient(140deg, rgba(34,211,238,.2), rgba(52,211,153,.1));"><i class="bi bi-shield-check"></i></div>
+        <h3>Approved accounts</h3>
+        <p>Admin vets every signup before it can sit a paper.</p>
+      </div>
+
+      <div class="qm-card qm-card-hover is-full qm-reveal">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-7">
+            <div class="qm-ico"><i class="bi bi-sliders2"></i></div>
+            <h3>An admin side that is genuinely usable</h3>
+            <p>Create subjects, add papers, write questions with four options and per-question marks, approve or reject signups, and read a single summary table of who attempted what and how they scored.</p>
+          </div>
+          <div class="col-lg-5">
+            <div class="row g-2 text-center">
+              <div class="col-4"><div class="qm-card p-3"><div class="fw-bold" style="font-size:1.3rem;">4</div><div class="qm-dim" style="font-size:.7rem; letter-spacing:.08em; text-transform:uppercase;">Options</div></div></div>
+              <div class="col-4"><div class="qm-card p-3"><div class="fw-bold" style="font-size:1.3rem;">&infin;</div><div class="qm-dim" style="font-size:.7rem; letter-spacing:.08em; text-transform:uppercase;">Attempts</div></div></div>
+              <div class="col-4"><div class="qm-card p-3"><div class="fw-bold" style="font-size:1.3rem;">1</div><div class="qm-dim" style="font-size:.7rem; letter-spacing:.08em; text-transform:uppercase;">Click</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOW IT WORKS ============ -->
+<section class="qm-section" id="how" style="background:linear-gradient(180deg, transparent, rgba(255,255,255,.015), transparent);">
+  <div class="container">
+    <div class="qm-section-head qm-reveal">
+      <span class="qm-eyebrow">How it works</span>
+      <h2>Three steps, then you are sitting a paper.</h2>
+      <p>Sign up, get approved, pick your paper. That is the whole onboarding.</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-4 qm-reveal">
+        <div class="qm-card qm-card-hover h-100 p-4">
+          <div class="qm-step mb-3">
+            <div class="qm-step-n">01</div>
+            <div><h3 class="mb-1">Create your account</h3><p>Name, email, password. Thirty seconds.</p></div>
+          </div>
+          <hr class="qm-rule mb-3">
+          <p class="qm-dim" style="font-size:.82rem;"><i class="bi bi-person-plus me-1"></i> Signup is open to everyone</p>
+        </div>
+      </div>
+      <div class="col-md-4 qm-reveal">
+        <div class="qm-card qm-card-hover h-100 p-4">
+          <div class="qm-step mb-3">
+            <div class="qm-step-n">02</div>
+            <div><h3 class="mb-1">Get approved</h3><p>An admin reviews and activates your account.</p></div>
+          </div>
+          <hr class="qm-rule mb-3">
+          <p class="qm-dim" style="font-size:.82rem;"><i class="bi bi-shield-check me-1"></i> Keeps the cohort clean</p>
+        </div>
+      </div>
+      <div class="col-md-4 qm-reveal">
+        <div class="qm-card qm-card-hover h-100 p-4">
+          <div class="qm-step mb-3">
+            <div class="qm-step-n">03</div>
+            <div><h3 class="mb-1">Sit and track</h3><p>Choose subject and paper, submit, read your score.</p></div>
+          </div>
+          <hr class="qm-rule mb-3">
+          <p class="qm-dim" style="font-size:.82rem;"><i class="bi bi-graph-up me-1"></i> Progress page updates instantly</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STATS ============ -->
+<section class="qm-section" id="stats">
+  <div class="container">
+    <div class="qm-card qm-reveal">
+      <div class="row g-0 text-center">
+        <div class="col-6 col-lg-3 qm-stat" style="border-right:1px solid var(--qm-line-soft);">
+          <div class="qm-stat-n qm-grad-text">80%</div>
+          <div class="qm-stat-l">Pass threshold</div>
+        </div>
+        <div class="col-6 col-lg-3 qm-stat" style="border-right:1px solid var(--qm-line-soft);">
+          <div class="qm-stat-n qm-grad-text">4</div>
+          <div class="qm-stat-l">Options per question</div>
+        </div>
+        <div class="col-6 col-lg-3 qm-stat" style="border-right:1px solid var(--qm-line-soft);">
+          <div class="qm-stat-n qm-grad-text">&lt;1s</div>
+          <div class="qm-stat-l">Time to score</div>
+        </div>
+        <div class="col-6 col-lg-3 qm-stat">
+          <div class="qm-stat-n qm-grad-text">100%</div>
+          <div class="qm-stat-l">Attempts retained</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CTA ============ -->
+<section class="qm-section pt-0">
+  <div class="container">
+    <div class="qm-cta qm-reveal">
+      <span class="qm-eyebrow mb-3"><span class="qm-dot"></span> Free while in beta</span>
+      <h2>Stop guessing whether you are ready.</h2>
+      <p>Sit one paper today and find out. Your first attempt sets the baseline everything else is measured against.</p>
+      <div class="d-flex flex-wrap gap-2 justify-content-center position-relative">
+        <a href="{{ url_for('signup') }}" class="qm-btn qm-btn-primary qm-btn-lg">Create free account <span class="qm-arrow">&rarr;</span></a>
+        <a href="{{ url_for('login') }}" class="qm-btn qm-btn-ghost qm-btn-lg">I already have one</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="qm-section pt-0" id="contact">
+  <div class="container">
+    <div class="qm-section-head qm-reveal">
+      <span class="qm-eyebrow">Contact us</span>
+      <h2>Questions, feedback or collaboration?</h2>
+      <p>Built and maintained by Gaurav Kumar. Reach out anytime &mdash; happy to help.</p>
+    </div>
+    <div class="qm-contact qm-reveal">
+      <a href="mailto:gauravkr.pro@gmail.com" class="qm-contact-item">
+        <span class="qm-ico"><i class="bi bi-envelope-fill"></i></span>
+        <span class="qm-contact-t">Email<small>gauravkr.pro@gmail.com</small></span>
+      </a>
+      <a href="https://www.linkedin.com/in/gaurav-k-sinha/" target="_blank" rel="noopener" class="qm-contact-item">
+        <span class="qm-ico" style="background:linear-gradient(140deg, rgba(10,102,194,.28), rgba(34,211,238,.12));"><i class="bi bi-linkedin"></i></span>
+        <span class="qm-contact-t">LinkedIn<small>Click here to connect &rarr;</small></span>
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

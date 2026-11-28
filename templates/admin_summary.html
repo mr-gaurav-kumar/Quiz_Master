@@ -1,0 +1,174 @@
+{% extends "admin_base.html" %}
+{% block title %}Summary — Quiz Master Admin{% endblock %}
+
+{% block content %}
+<div class="qm-admin-head">
+    <span class="qm-eyebrow mb-2"><span class="qm-dot"></span> Overview</span>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <h1 class="fw-bold mb-1" style="font-size:clamp(1.6rem,3vw,2.2rem);">User Summary</h1>
+      <a href="{{ url_for('export_results') }}" class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-download"></i> Export results CSV</a>
+    </div>
+    <p class="qm-muted mb-0">Attempts and performance across all students. Scores are weighted by question marks.</p>
+</div>
+
+<div class="qm-admin-body">
+
+    <!-- Tiles -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ total_users }}</div><div class="qm-stat-l">Students</div></div></div>
+        <div class="col-md-3 col-6"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ quizzes_attempted }}</div><div class="qm-stat-l">Attempts</div></div></div>
+        <div class="col-md-3 col-6"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ average_score }}%</div><div class="qm-stat-l">Average score</div></div></div>
+        <div class="col-md-3 col-6"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ pass_rate }}%</div><div class="qm-stat-l">Pass rate (≥80)</div></div></div>
+    </div>
+
+    {% if quizzes_attempted %}
+    <!-- Charts -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-8">
+            <div class="qm-card p-3 p-md-4 h-100">
+                <h2 class="mb-1" style="font-size:1.02rem;">Score distribution</h2>
+                <p class="qm-dim mb-3" style="font-size:.82rem;">How many attempts fall in each score band.</p>
+                <div style="height:260px;"><canvas id="chartDist"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="qm-card p-3 p-md-4 h-100">
+                <h2 class="mb-1" style="font-size:1.02rem;">Pass vs needs work</h2>
+                <p class="qm-dim mb-3" style="font-size:.82rem;">Against the 80% threshold.</p>
+                <div style="height:260px;"><canvas id="chartPass"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="qm-card p-3 p-md-4 h-100">
+                <h2 class="mb-1" style="font-size:1.02rem;">Average score by subject</h2>
+                <p class="qm-dim mb-3" style="font-size:.82rem;">Where students struggle most.</p>
+                <div style="height:300px;"><canvas id="chartSubject"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="qm-card p-3 p-md-4 h-100">
+                <h2 class="mb-1" style="font-size:1.02rem;">Average by difficulty</h2>
+                <p class="qm-dim mb-3" style="font-size:.82rem;">Are the levels calibrated correctly?</p>
+                <div style="height:300px;"><canvas id="chartDiff"></canvas></div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Table -->
+    <div class="qm-card">
+        <div class="d-flex align-items-center gap-2 px-3 pt-3">
+            <i class="bi bi-table"></i><h2 class="mb-0" style="font-size:1.05rem;">Quiz performance</h2>
+            <span class="qm-eyebrow ms-auto" style="padding:.25rem .6rem;font-size:.66rem;">{{ quiz_attempts|length }}</span>
+        </div>
+        <div class="table-responsive p-2">
+            {% if quiz_attempts %}
+            <table class="table table-dark align-middle mb-0">
+                <thead><tr><th>User</th><th>Subject</th><th>Paper</th><th>Level</th><th>Attempt</th><th>Score</th><th>Status</th></tr></thead>
+                <tbody>
+                    {% for a in quiz_attempts %}
+                    <tr>
+                        <td class="fw-medium">{{ a.username }}</td>
+                        <td class="qm-muted">{{ a.subject }}</td>
+                        <td class="qm-muted">{{ a.paper }}</td>
+                        <td><span class="qm-badge {{ a.difficulty|lower }}">{{ a.difficulty }}</span></td>
+                        <td class="qm-dim">#{{ a.attempt }}</td>
+                        <td class="fw-semibold">{{ a.score }}% <span class="qm-dim" style="font-size:.78rem;">({{ a.earned }}/{{ a.total }})</span></td>
+                        <td>
+                            {% if a.score >= 80 %}<span class="qm-badge easy">Excellent</span>
+                            {% elif a.score > 0 %}<span class="qm-badge" style="color:var(--qm-amber);border-color:rgba(251,191,36,.3);">Needs work</span>
+                            {% else %}<span class="qm-badge hard">Poor</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="qm-dim text-center py-4 mb-0">No quiz attempts recorded yet. Charts appear once students start submitting.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if quizzes_attempted %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  if (!window.Chart) return;
+  var css = getComputedStyle(document.documentElement);
+  var muted = css.getPropertyValue('--qm-muted').trim() || '#98a2b3';
+  var line  = 'rgba(255,255,255,.08)';
+  Chart.defaults.color = muted;
+  Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+
+  function grad(ctx, from, to) {
+    var g = ctx.createLinearGradient(0, 0, 0, 260);
+    g.addColorStop(0, from); g.addColorStop(1, to);
+    return g;
+  }
+  var noLegend = { legend: { display: false } };
+  var gridY = { grid: { color: line }, ticks: { color: muted }, beginAtZero: true };
+  var gridX = { grid: { display: false }, ticks: { color: muted } };
+
+  // 1. Score distribution
+  var c1 = document.getElementById('chartDist').getContext('2d');
+  new Chart(c1, {
+    type: 'bar',
+    data: {
+      labels: ['0-20%', '20-40%', '40-60%', '60-80%', '80-100%'],
+      datasets: [{
+        data: {{ buckets|tojson }},
+        backgroundColor: grad(c1, 'rgba(99,102,241,.95)', 'rgba(168,85,247,.45)'),
+        borderRadius: 8, borderSkipped: false, maxBarThickness: 64
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: noLegend,
+               scales: { y: Object.assign({}, gridY, { ticks: { precision: 0, color: muted } }), x: gridX } }
+  });
+
+  // 2. Pass vs needs work
+  new Chart(document.getElementById('chartPass'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Passed (≥80%)', 'Needs work'],
+      datasets: [{ data: [{{ passed }}, {{ failed }}],
+                   backgroundColor: ['rgba(52,211,153,.9)', 'rgba(251,113,133,.75)'],
+                   borderColor: 'transparent', borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '64%',
+               plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, color: muted } } } }
+  });
+
+  // 3. Average by subject (horizontal)
+  var c3 = document.getElementById('chartSubject').getContext('2d');
+  new Chart(c3, {
+    type: 'bar',
+    data: {
+      labels: {{ subject_labels|tojson }},
+      datasets: [{ data: {{ subject_scores|tojson }},
+                   backgroundColor: 'rgba(34,211,238,.75)', borderRadius: 7,
+                   borderSkipped: false, maxBarThickness: 22 }]
+    },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: noLegend,
+               scales: { x: Object.assign({}, gridY, { max: 100 }), y: gridX } }
+  });
+
+  // 4. Average by difficulty
+  var c4 = document.getElementById('chartDiff').getContext('2d');
+  new Chart(c4, {
+    type: 'bar',
+    data: {
+      labels: {{ diff_labels|tojson }},
+      datasets: [{ data: {{ diff_scores|tojson }},
+                   backgroundColor: ['rgba(52,211,153,.85)','rgba(34,211,238,.85)','rgba(251,113,133,.85)'],
+                   borderRadius: 8, borderSkipped: false, maxBarThickness: 56 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: noLegend,
+               scales: { y: Object.assign({}, gridY, { max: 100 }), x: gridX } }
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

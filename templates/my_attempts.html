@@ -1,0 +1,57 @@
+{% extends "user_base.html" %}
+{% block title %}My attempts — Quiz Master{% endblock %}
+{% block shell_class %}has-sidebar{% endblock %}
+{% block sidebar %}{% include "_user_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <span class="qm-eyebrow mb-2"><span class="qm-dot"></span> History</span>
+  <h1 class="fw-bold mb-1" style="font-size:clamp(1.6rem,3vw,2.2rem);">My attempts</h1>
+  <p class="qm-muted mb-4">Every paper you've submitted, with the time you took.</p>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4 col-6"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ attempts|length }}</div><div class="qm-stat-l">Attempts</div></div></div>
+    <div class="col-md-4 col-6"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ (total_time // 60) }}m</div><div class="qm-stat-l">Total time spent</div></div></div>
+    <div class="col-md-4 col-12"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ attempts|selectattr('score','ge',80)|list|length }}</div><div class="qm-stat-l">Passed (≥80%)</div></div></div>
+  </div>
+
+  <div class="qm-card">
+    <div class="d-flex align-items-center gap-2 px-3 pt-3">
+      <i class="bi bi-clock-history"></i><h2 class="mb-0" style="font-size:1.05rem;">Attempt history</h2>
+    </div>
+    <div class="table-responsive p-2">
+      {% if attempts %}
+      <table class="table table-dark align-middle mb-0">
+        <thead><tr><th>Subject</th><th>Paper</th><th>Level</th><th>#</th><th>Score</th><th>Time taken</th><th>Status</th><th class="text-end">Review</th></tr></thead>
+        <tbody>
+          {% for a in attempts %}
+          <tr>
+            <td class="qm-muted">{{ a.subject }}</td>
+            <td class="fw-medium">{{ a.paper }}</td>
+            <td><span class="qm-badge {{ a.difficulty|lower }}">{{ a.difficulty }}</span></td>
+            <td class="qm-dim">#{{ a.attempt }}</td>
+            <td class="fw-semibold">{{ a.score }}% <span class="qm-dim" style="font-size:.78rem;">({{ a.earned }}/{{ a.total }})</span></td>
+            <td>
+              {% if a.time_taken %}
+                <i class="bi bi-stopwatch qm-dim"></i> {{ a.time_taken // 60 }}m {{ '%02d'|format(a.time_taken % 60) }}s
+              {% else %}<span class="qm-dim">—</span>{% endif %}
+            </td>
+            <td>
+              {% if a.passed %}<span class="qm-badge easy">Passed</span>
+              {% else %}<span class="qm-badge" style="color:var(--qm-amber);border-color:rgba(251,191,36,.3);">Needs work</span>{% endif %}
+            </td>
+            <td class="text-end">
+              <a href="{{ url_for('review_attempt', chapter_id=a.chapter_id, attempt_number=a.attempt) }}" class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-eye"></i> View</a>
+              {% if a.score >= 80 %}<a href="{{ url_for('certificate', chapter_id=a.chapter_id, attempt_number=a.attempt) }}" class="qm-btn qm-btn-ghost qm-btn-sm" title="Certificate"><i class="bi bi-award"></i></a>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="qm-dim text-center py-4 mb-0">No attempts yet. <a href="{{ url_for('user_dashboard') }}" class="qm-link">Pick a paper</a> to get started.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

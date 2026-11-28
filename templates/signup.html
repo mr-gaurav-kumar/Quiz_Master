@@ -1,0 +1,160 @@
+{% extends "user_base.html" %}
+
+{% block title %}Sign up — Quiz Master{% endblock %}
+
+{% block extrem_top_right_navbar %}
+<a href="{{ url_for('index') }}" class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-arrow-left"></i> Home</a>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="qm-auth-split">
+
+    <!-- Brand panel -->
+    <aside class="qm-auth-aside qm-reveal">
+      <div>
+        <div class="qm-aside-logo">
+          <img src="{{ url_for('static', filename='quizmaster-logo.png') }}?v=2" alt="Quiz Master">
+        </div>
+        <h2>Join Quiz Master.<br>Find out where you stand.</h2>
+        <p class="qm-aside-lead">Create your profile, get approved, and sit your first paper in under a minute.</p>
+
+        <div class="qm-aside-list">
+          <div class="qm-aside-item"><i class="bi bi-collection"></i> Subject-wise papers &amp; question banks</div>
+          <div class="qm-aside-item"><i class="bi bi-stopwatch"></i> Timed, single-screen attempts</div>
+          <div class="qm-aside-item"><i class="bi bi-trophy"></i> Compete on a clear 80% threshold</div>
+        </div>
+      </div>
+      <div class="qm-aside-foot">Where Knowledge Meets Competition.</div>
+    </aside>
+
+    <!-- Form -->
+    <div class="qm-auth-form-wrap">
+      <div class="qm-auth-card qm-reveal">
+        <span class="qm-eyebrow"><span class="qm-dot"></span> Takes 30 seconds</span>
+        <h1>Create your account</h1>
+        <p class="qm-auth-sub">An admin activates it, then you can sit any paper.</p>
+
+        <form method="POST" action="{{ url_for('signup') }}" id="qmSignup" novalidate>
+          <div class="qm-field">
+            <label for="name">Full name</label>
+            <div class="qm-input-ico">
+              <i class="bi bi-person"></i>
+              <input type="text" id="name" name="name" class="qm-input" placeholder="Gaurav Kumar" autocomplete="name" required>
+            </div>
+          </div>
+
+          <div class="qm-field">
+            <label for="email">Email</label>
+            <div class="qm-input-ico">
+              <i class="bi bi-envelope"></i>
+              <input type="email" id="email" name="email" class="qm-input" placeholder="you@example.com" autocomplete="email" required>
+            </div>
+          </div>
+
+          <div class="qm-field-row">
+            <div class="qm-field">
+              <label for="dob">Date of birth</label>
+              <div class="qm-input-ico">
+                <i class="bi bi-calendar3"></i>
+                <input type="date" id="dob" name="dob" class="qm-input" max="2020-12-31">
+              </div>
+            </div>
+            <div class="qm-field">
+              <label for="gender">Gender</label>
+              <div class="qm-input-ico">
+                <i class="bi bi-person-badge"></i>
+                <select id="gender" name="gender" class="qm-input qm-select">
+                  <option value="" selected>Select…</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                  <option value="Prefer not to say">Prefer not to say</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="qm-field-row">
+            <div class="qm-field">
+              <label for="student_class">Class</label>
+              <div class="qm-input-ico">
+                <i class="bi bi-mortarboard"></i>
+                <input type="text" id="student_class" name="student_class" class="qm-input" placeholder="12th / B.Tech">
+              </div>
+            </div>
+            <div class="qm-field">
+              <label for="institution">Institution</label>
+              <div class="qm-input-ico">
+                <i class="bi bi-building"></i>
+                <input type="text" id="institution" name="institution" class="qm-input" placeholder="School / College">
+              </div>
+            </div>
+          </div>
+
+          <div class="qm-field">
+            <label for="location">Location</label>
+            <div class="qm-input-ico">
+              <i class="bi bi-geo-alt"></i>
+              <input type="text" id="location" name="location" class="qm-input" placeholder="City, State" autocomplete="address-level2">
+            </div>
+          </div>
+
+          <div class="qm-field">
+            <label for="password">Password</label>
+            <div class="qm-input-ico">
+              <i class="bi bi-lock"></i>
+              <input type="password" id="password" name="password" class="qm-input" placeholder="At least 8 characters" autocomplete="new-password" required>
+            </div>
+            <div class="d-flex gap-1 mt-2" id="qmMeter" aria-hidden="true">
+              <span class="flex-fill rounded-pill" style="height:4px;background:var(--qm-line);"></span>
+              <span class="flex-fill rounded-pill" style="height:4px;background:var(--qm-line);"></span>
+              <span class="flex-fill rounded-pill" style="height:4px;background:var(--qm-line);"></span>
+              <span class="flex-fill rounded-pill" style="height:4px;background:var(--qm-line);"></span>
+            </div>
+          </div>
+
+          <div class="qm-field">
+            <label for="confirm_password">Confirm password</label>
+            <div class="qm-input-ico">
+              <i class="bi bi-lock-fill"></i>
+              <input type="password" id="confirm_password" name="confirm_password" class="qm-input" placeholder="Repeat it" autocomplete="new-password" required>
+            </div>
+            <div id="qmMatch" class="mt-2" style="font-size:.78rem;min-height:1.1rem;"></div>
+          </div>
+
+          <button type="submit" class="qm-btn qm-btn-primary w-100 mt-1">Create account <span class="qm-arrow">&rarr;</span></button>
+        </form>
+
+        <div class="qm-auth-foot">Already have an account? <a href="{{ url_for('login') }}" class="qm-link">Log in</a></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var pw = document.getElementById('password'), confirm = document.getElementById('confirm_password');
+  var meter = document.getElementById('qmMeter'), match = document.getElementById('qmMatch');
+  if (!pw) return;
+  var bars = meter ? meter.querySelectorAll('span') : [], colors = ['#fb7185','#fbbf24','#22d3ee','#34d399'];
+  function strength(v){var s=0;if(v.length>=8)s++;if(/[A-Z]/.test(v)&&/[a-z]/.test(v))s++;if(/[0-9]/.test(v))s++;if(/[^A-Za-z0-9]/.test(v))s++;return s;}
+  pw.addEventListener('input', function(){
+    var s=strength(pw.value);
+    bars.forEach(function(b,i){ b.style.background = i<s ? colors[s-1] : 'var(--qm-line)'; });
+    check();
+  });
+  function check(){
+    if(!confirm||!match)return;
+    if(!confirm.value){match.textContent='';return;}
+    var ok=confirm.value===pw.value;
+    match.textContent = ok ? 'Passwords match' : 'Passwords do not match yet';
+    match.style.color = ok ? 'var(--qm-mint)' : 'var(--qm-rose)';
+  }
+  if(confirm) confirm.addEventListener('input', check);
+})();
+</script>
+{% endblock %}

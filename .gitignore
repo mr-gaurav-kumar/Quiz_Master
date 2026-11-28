@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+*.db
+instance/
+.env
+.DS_Store
+.vscode/
+cert_*.png
+cert*.pdf
+certificate_preview.pdf
+*_preview.html
+static/uploads/

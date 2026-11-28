@@ -1,0 +1,118 @@
+{% extends "admin_base.html" %}
+{% block title %}{{ u.username }} — User detail{% endblock %}
+
+{% macro status_badge(s) %}
+  {% if s == 'blocked' %}<span class="qm-badge hard"><i class="bi bi-slash-circle"></i> Blocked</span>
+  {% elif s == 'flagged' %}<span class="qm-badge" style="color:var(--qm-amber);border-color:rgba(251,191,36,.4);"><i class="bi bi-flag-fill"></i> Flagged for review</span>
+  {% else %}<span class="qm-badge easy"><i class="bi bi-check-circle"></i> Active</span>{% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="qm-admin-head">
+  <a href="{{ url_for('admin_students') }}" class="qm-btn qm-btn-ghost qm-btn-sm mb-3"><i class="bi bi-arrow-left"></i> Students</a>
+
+  <div class="qm-card p-3 p-md-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-3">
+        {% if u.avatar %}
+          <img src="{{ url_for('static', filename='uploads/avatars/' + u.avatar) }}" class="qm-avatar qm-avatar-lg" alt="{{ u.username }}">
+        {% else %}
+          <div class="qm-ico" style="width:62px;height:62px;font-size:1.6rem;margin:0;">{{ u.username[0]|upper }}</div>
+        {% endif %}
+        <div>
+          <h1 class="fw-bold mb-1" style="font-size:1.5rem;">{{ u.username }}</h1>
+          <div class="qm-muted" style="font-size:.9rem;">{{ u.email }}</div>
+          <div class="mt-2 d-flex flex-wrap gap-2">
+            {{ status_badge(u.status or 'active') }}
+            {% if u.approved %}<span class="qm-badge">Approved</span>{% else %}<span class="qm-badge" style="color:var(--qm-amber);border-color:rgba(251,191,36,.3);">Pending</span>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- actions -->
+      <div class="d-flex flex-wrap gap-2">
+        {% if (u.status or 'active') == 'flagged' %}
+          <form method="POST" action="{{ url_for('update_user_status', user_id=u.id) }}"><input type="hidden" name="action" value="unflag"><button class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-flag"></i> Clear flag</button></form>
+        {% else %}
+          <form method="POST" action="{{ url_for('update_user_status', user_id=u.id) }}"><input type="hidden" name="action" value="flag"><button class="qm-btn qm-btn-ghost qm-btn-sm" style="color:var(--qm-amber);"><i class="bi bi-flag"></i> Flag for review</button></form>
+        {% endif %}
+        {% if (u.status or 'active') == 'blocked' %}
+          <form method="POST" action="{{ url_for('update_user_status', user_id=u.id) }}"><input type="hidden" name="action" value="unblock"><button class="qm-btn qm-btn-primary qm-btn-sm"><i class="bi bi-unlock"></i> Unblock</button></form>
+        {% else %}
+          <form method="POST" action="{{ url_for('update_user_status', user_id=u.id) }}"><input type="hidden" name="action" value="block"><button class="qm-btn qm-btn-ghost qm-btn-sm" style="color:var(--qm-rose);"><i class="bi bi-slash-circle"></i> Block</button></form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="qm-admin-body">
+
+  <!-- stat tiles -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-2 col-4"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ attempts|length }}</div><div class="qm-stat-l">Attempts</div></div></div>
+    <div class="col-md-2 col-4"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ passed }}</div><div class="qm-stat-l">Passed</div></div></div>
+    <div class="col-md-2 col-4"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ avg }}%</div><div class="qm-stat-l">Average</div></div></div>
+    <div class="col-md-2 col-4"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ best }}%</div><div class="qm-stat-l">Best</div></div></div>
+    <div class="col-md-2 col-4"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ total_time // 60 }}m</div><div class="qm-stat-l">Time spent</div></div></div>
+    <div class="col-md-2 col-4"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ bookmarks }}</div><div class="qm-stat-l">Bookmarks</div></div></div>
+  </div>
+
+  <div class="row g-3">
+    <!-- profile + review note -->
+    <div class="col-lg-4">
+      <div class="qm-card p-3 p-md-4 mb-3">
+        <h2 class="mb-3" style="font-size:1.02rem;">Profile</h2>
+        {% for label, value in [('Age', age), ('Gender', u.gender), ('Class', u.student_class), ('Institution', u.institution), ('Location', u.location), ('DOB', u.dob.strftime('%d %b %Y') if u.dob else None)] %}
+        <div class="d-flex justify-content-between py-1" style="border-bottom:1px solid var(--qm-line-soft);">
+          <span class="qm-dim" style="font-size:.84rem;">{{ label }}</span>
+          <span class="fw-medium" style="font-size:.88rem;">{{ value if value else '—' }}</span>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="qm-card p-3 p-md-4">
+        <h2 class="mb-2" style="font-size:1.02rem;"><i class="bi bi-journal-text"></i> Review note</h2>
+        <p class="qm-dim mb-2" style="font-size:.82rem;">Private admin note about this user.</p>
+        <form method="POST" action="{{ url_for('save_user_note', user_id=u.id) }}">
+          <textarea name="admin_note" class="form-control mb-2" rows="4" placeholder="e.g. Flagged for unusually fast perfect scores on 3 quizzes.">{{ u.admin_note or '' }}</textarea>
+          <button class="qm-btn qm-btn-primary qm-btn-sm w-100">Save note</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- activity -->
+    <div class="col-lg-8">
+      <div class="qm-card">
+        <div class="d-flex align-items-center gap-2 px-3 pt-3">
+          <i class="bi bi-activity"></i><h2 class="mb-0" style="font-size:1.05rem;">Activity — quizzes attempted</h2>
+          <span class="qm-eyebrow ms-auto" style="padding:.25rem .6rem;font-size:.66rem;">{{ attempts|length }}</span>
+        </div>
+        <div class="table-responsive p-2">
+          {% if attempts %}
+          <table class="table table-dark align-middle mb-0">
+            <thead><tr><th>Date</th><th>Subject</th><th>Paper</th><th>#</th><th>Score</th><th>Time</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              {% for a in attempts %}
+              <tr>
+                <td class="qm-dim" style="font-size:.82rem;">{{ a.date.strftime('%d %b, %I:%M %p') if a.date else '—' }}</td>
+                <td class="qm-muted">{{ a.subject }}</td>
+                <td class="fw-medium">{{ a.paper }}</td>
+                <td class="qm-dim">#{{ a.attempt }}</td>
+                <td class="fw-semibold">{{ a.score }}% <span class="qm-dim" style="font-size:.76rem;">({{ a.earned }}/{{ a.total }})</span></td>
+                <td class="qm-dim">{% if a.time_taken %}{{ a.time_taken // 60 }}m {{ '%02d'|format(a.time_taken % 60) }}s{% else %}—{% endif %}</td>
+                <td>{% if a.passed %}<span class="qm-badge easy">Passed</span>{% else %}<span class="qm-badge" style="color:var(--qm-amber);border-color:rgba(251,191,36,.3);">Needs work</span>{% endif %}</td>
+                <td><a href="{{ url_for('review_attempt', chapter_id=a.chapter_id, attempt_number=a.attempt) }}?user_id={{ u.id }}" class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-eye"></i></a></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <p class="qm-dim text-center py-4 mb-0">No quiz activity yet.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

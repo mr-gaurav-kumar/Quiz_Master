@@ -1,0 +1,88 @@
+{% extends "admin_base.html" %}
+{% block title %}Approvals — Quiz Master Admin{% endblock %}
+
+{% block content %}
+<div class="qm-admin-head">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+        <div>
+            <span class="qm-eyebrow mb-2"><span class="qm-dot"></span> User management</span>
+            <h1 class="fw-bold mb-1" style="font-size:clamp(1.6rem,3vw,2.2rem);">Approvals</h1>
+            <p class="qm-muted mb-0">Review pending signups and manage approved users.</p>
+        </div>
+        <form action="{{ url_for('search_approval') }}" method="GET" class="qm-admin-search">
+            <div class="qm-input-ico">
+                <i class="bi bi-search"></i>
+                <input type="text" name="search" class="qm-input" placeholder="Search by user">
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="qm-admin-body">
+    <!-- Pending -->
+    <div class="qm-card mb-4">
+        <div class="d-flex align-items-center gap-2 px-3 pt-3">
+            <i class="bi bi-hourglass-split text-warning"></i>
+            <h2 class="mb-0" style="font-size:1.05rem;">Pending approvals</h2>
+            <span class="qm-eyebrow ms-auto" style="padding:.25rem .6rem;font-size:.66rem;">{{ pending_users|length }}</span>
+        </div>
+        <div class="table-responsive p-2">
+            <table class="table table-dark align-middle mb-0">
+                <thead><tr><th>User</th><th>Email</th><th>Class</th><th>Location</th><th class="text-end">Action</th></tr></thead>
+                <tbody>
+                    {% for user in pending_users %}
+                    <tr>
+                        <td class="fw-medium">{{ user.username }}</td>
+                        <td class="qm-muted">{{ user.email }}</td>
+                        <td class="qm-muted">{{ user.student_class or '—' }}</td>
+                        <td class="qm-muted">{{ user.location or '—' }}</td>
+                        <td class="text-end">
+                            <form method="POST" action="{{ url_for('approve_user', user_id=user.id) }}" class="d-inline">
+                                <button class="qm-btn qm-btn-primary qm-btn-sm"><i class="bi bi-check-lg"></i> Approve</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('delete_user', user_id=user.id) }}" class="d-inline ms-1">
+                                <button class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-x-lg"></i> Reject</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="text-center qm-dim py-4">No pending approvals.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Approved -->
+    <div class="qm-card">
+        <div class="d-flex align-items-center gap-2 px-3 pt-3">
+            <i class="bi bi-check-circle text-success"></i>
+            <h2 class="mb-0" style="font-size:1.05rem;">Approved users</h2>
+            <span class="qm-eyebrow ms-auto" style="padding:.25rem .6rem;font-size:.66rem;">{{ approved_users|length }}</span>
+        </div>
+        <div class="table-responsive p-2">
+            <table class="table table-dark align-middle mb-0">
+                <thead><tr><th>User</th><th>Email</th><th>Class</th><th>Location</th><th>Last active</th><th class="text-end">Action</th></tr></thead>
+                <tbody>
+                    {% for user in approved_users %}
+                    <tr>
+                        <td class="fw-medium">{{ user.username }}</td>
+                        <td class="qm-muted">{{ user.email }}</td>
+                        <td class="qm-muted">{{ user.student_class or '—' }}</td>
+                        <td class="qm-muted">{{ user.location or '—' }}</td>
+                        <td class="qm-dim">{{ user.last_active or '—' }}</td>
+                        <td class="text-end">
+                            <form method="POST" action="{{ url_for('delete_user', user_id=user.id) }}">
+                                <button class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-trash"></i> Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center qm-dim py-4">No approved users.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

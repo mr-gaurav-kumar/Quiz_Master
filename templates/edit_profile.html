@@ -1,0 +1,64 @@
+{% extends "user_base.html" %}
+{% block title %}Edit profile — Quiz Master{% endblock %}
+{% block shell_class %}has-sidebar{% endblock %}
+{% block sidebar %}{% include "_user_sidebar.html" %}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:620px;">
+  <a href="{{ url_for('profile') }}" class="qm-btn qm-btn-ghost qm-btn-sm mb-3"><i class="bi bi-arrow-left"></i> Profile</a>
+  <h1 class="fw-bold mb-4" style="font-size:clamp(1.6rem,3vw,2.2rem);">Edit profile</h1>
+  <div class="qm-card p-4">
+    <form method="POST" action="{{ url_for('edit_profile') }}" enctype="multipart/form-data">
+      <div class="qm-field">
+        <label>Profile photo</label>
+        <div class="d-flex align-items-center gap-3">
+          {% if user.avatar %}
+            <img src="{{ url_for('static', filename='uploads/avatars/' + user.avatar) }}" class="qm-avatar" id="qmAvatarPreview" alt="avatar">
+          {% else %}
+            <div class="qm-ico" id="qmAvatarFallback" style="width:64px;height:64px;font-size:1.5rem;margin:0;">{{ user.username[0]|upper }}</div>
+            <img src="" class="qm-avatar" id="qmAvatarPreview" alt="avatar" style="display:none;">
+          {% endif %}
+          <div class="flex-grow-1">
+            <input type="file" name="avatar" id="qmAvatarInput" accept="image/*" class="form-control">
+            <small class="qm-dim" style="font-size:.78rem;">PNG / JPG / WEBP · square crop, up to a few MB.</small>
+          </div>
+        </div>
+      </div>
+      <div class="qm-field"><label>Full name</label><input type="text" name="name" class="qm-input" value="{{ user.username }}" required></div>
+      <div class="qm-field-row">
+        <div class="qm-field"><label>Date of birth</label><input type="date" name="dob" class="qm-input" value="{{ user.dob.strftime('%Y-%m-%d') if user.dob else '' }}"></div>
+        <div class="qm-field"><label>Gender</label>
+          <select name="gender" class="qm-input qm-select">
+            {% for g in ['', 'Male','Female','Other','Prefer not to say'] %}
+            <option value="{{ g }}" {% if (user.gender or '') == g %}selected{% endif %}>{{ g or 'Select…' }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="qm-field-row">
+        <div class="qm-field"><label>Class</label><input type="text" name="student_class" class="qm-input" value="{{ user.student_class or '' }}"></div>
+        <div class="qm-field"><label>Institution</label><input type="text" name="institution" class="qm-input" value="{{ user.institution or '' }}"></div>
+      </div>
+      <div class="qm-field"><label>Location</label><input type="text" name="location" class="qm-input" value="{{ user.location or '' }}"></div>
+      <button type="submit" class="qm-btn qm-btn-primary w-100 mt-1">Save changes</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var inp = document.getElementById('qmAvatarInput');
+  if (!inp) return;
+  inp.addEventListener('change', function () {
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    var url = URL.createObjectURL(f);
+    var img = document.getElementById('qmAvatarPreview');
+    var fb = document.getElementById('qmAvatarFallback');
+    if (img) { img.src = url; img.style.display = 'block'; }
+    if (fb) fb.style.display = 'none';
+  });
+})();
+</script>
+{% endblock %}

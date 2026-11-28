@@ -1,0 +1,34 @@
+<aside class="qm-admin-sidebar qm-user-sidebar">
+    <div class="qm-sidebar-top">
+        <a class="qm-brand" href="{{ url_for('user_dashboard') }}">
+            <span class="qm-logo-chip"><img src="{{ url_for('static', filename='quizmaster-logo.png') }}?v=2" alt="Quiz Master"></span>
+        </a>
+        <button type="button" class="qm-sidebar-toggle" title="Collapse / expand" aria-label="Toggle sidebar">
+            <i class="bi bi-chevron-left qm-ico-collapse"></i>
+            <i class="bi bi-list qm-ico-expand"></i>
+        </button>
+    </div>
+
+    <div class="qm-admin-tag">Study</div>
+    <nav class="qm-admin-nav">
+        <a class="qm-admin-link {% if request.endpoint == 'user_dashboard' %}active{% endif %}" href="{{ url_for('user_dashboard') }}" title="Exams"><i class="bi bi-journal-text"></i> <span class="qm-link-text">Exams</span></a>
+        <a class="qm-admin-link {% if request.endpoint == 'my_attempts' %}active{% endif %}" href="{{ url_for('my_attempts') }}" title="My attempts"><i class="bi bi-clock-history"></i> <span class="qm-link-text">My attempts</span></a>
+        <a class="qm-admin-link {% if request.endpoint == 'track_progress' %}active{% endif %}" href="{{ url_for('track_progress', user_id=user.id) }}" title="Progress"><i class="bi bi-graph-up-arrow"></i> <span class="qm-link-text">Progress</span></a>
+        <a class="qm-admin-link {% if request.endpoint == 'my_bookmarks' %}active{% endif %}" href="{{ url_for('my_bookmarks') }}" title="Bookmarks"><i class="bi bi-bookmark-star"></i> <span class="qm-link-text">Bookmarks</span></a>
+    </nav>
+
+    <div class="qm-admin-tag mt-3">Compete</div>
+    <nav class="qm-admin-nav">
+        <a class="qm-admin-link {% if request.endpoint == 'leaderboard' %}active{% endif %}" href="{{ url_for('leaderboard') }}" title="Leaderboard"><i class="bi bi-trophy"></i> <span class="qm-link-text">Leaderboard</span></a>
+        <a class="qm-admin-link {% if request.endpoint == 'profile' %}active{% endif %}" href="{{ url_for('profile') }}" title="Profile"><i class="bi bi-person-circle"></i> <span class="qm-link-text">Profile</span></a>
+    </nav>
+
+    <div class="qm-admin-foot">
+        <div class="d-flex gap-2 align-items-center">
+            <button type="button" class="qm-theme-btn" title="Toggle dark / light" aria-label="Toggle theme">
+                <i class="bi bi-sun qm-theme-icon-sun"></i><i class="bi bi-moon-stars qm-theme-icon-moon"></i>
+            </button>
+            <a href="{{ url_for('logout') }}" class="qm-btn qm-btn-ghost qm-btn-sm flex-grow-1" title="Log out"><i class="bi bi-box-arrow-right"></i> <span class="qm-link-text">Log out</span></a>
+        </div>
+    </div>
+</aside>

@@ -1,0 +1,72 @@
+{% extends "user_base.html" %}
+
+{% block title %}Dashboard — Quiz Master{% endblock %}
+
+{% block shell_class %}has-sidebar{% endblock %}
+{% block sidebar %}{% include "_user_sidebar.html" %}{% endblock %}
+
+{% block extrem_top_right_navbar %}
+<a href="{{ url_for('track_progress', user_id=user.id) }}" class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-graph-up-arrow"></i> Progress</a>
+<a href="{{ url_for('logout') }}" class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-box-arrow-right"></i></a>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+    <div>
+      <span class="qm-eyebrow mb-2"><span class="qm-dot"></span> Your exams</span>
+      <h1 class="fw-bold mb-1" style="font-size:clamp(1.6rem,3vw,2.2rem);">Welcome, {{ user.username }} 👋</h1>
+      <p class="qm-muted mb-0">Pick a paper and start whenever you're ready.</p>
+    </div>
+    <a href="{{ url_for('track_progress', user_id=user.id) }}" class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-graph-up-arrow"></i> Track progress</a>
+  </div>
+
+  <div class="row g-3">
+    {% for subject in subjects %}
+      {% for chapter in subject.chapters %}
+      <div class="col-lg-4 col-md-6 qm-reveal">
+        <div class="qm-card qm-card-hover qm-exam-card p-4">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <div class="qm-dim" style="font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;">{{ subject.examn_name }}</div>
+              <h3 class="fw-bold mt-1 mb-0" style="font-size:1.1rem;">{{ chapter.name }}</h3>
+            </div>
+            <div class="qm-ico" style="margin:0;width:38px;height:38px;font-size:1rem;"><i class="bi bi-journal-text"></i></div>
+          </div>
+
+          {% set st = status.get(chapter.id, {'ok': True, 'msg': '', 'used': 0}) %}
+          <div class="qm-exam-meta">
+            {% set d = (chapter.difficulty or 'Medium') %}
+            <span class="qm-badge {{ d|lower }}"><i class="bi bi-bar-chart"></i> {{ d }}</span>
+            <span class="qm-badge"><i class="bi bi-list-ol"></i> {{ chapter.questions|length }} Q</span>
+            <span class="qm-badge"><i class="bi bi-clock"></i> {{ chapter.time_limit or 20 }} min</span>
+            {% if chapter.max_attempts %}<span class="qm-badge"><i class="bi bi-arrow-repeat"></i> {{ st.used }}/{{ chapter.max_attempts }}</span>{% endif %}
+          </div>
+
+          {% if chapter.end_at and st.closed %}
+          <a href="{{ url_for('quiz_results', chapter_id=chapter.id) }}" class="qm-btn qm-btn-ghost w-100 mt-auto"><i class="bi bi-trophy"></i> Results &amp; certificate</a>
+          {% elif not st.ok %}
+          <div class="qm-dim mb-2" style="font-size:.82rem;"><i class="bi bi-lock"></i> {{ st.msg }}</div>
+          <button class="qm-btn qm-btn-ghost w-100 mt-auto" disabled>Unavailable</button>
+          {% else %}
+          <a href="{{ url_for('start_exam', subject_id=subject.id, chapter_id=chapter.id, user_id=user.id) }}"
+             class="qm-btn qm-btn-primary w-100 mt-auto {% if chapter.questions|length == 0 %}disabled{% endif %}">
+             Start exam <span class="qm-arrow">&rarr;</span>
+          </a>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+    <div class="col-12">
+      <div class="qm-card p-5 text-center">
+        <div class="qm-ico mx-auto"><i class="bi bi-inbox"></i></div>
+        <h3 class="mb-1">No exams yet</h3>
+        <p class="qm-muted mb-0">Exams will appear here once an admin adds them.</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

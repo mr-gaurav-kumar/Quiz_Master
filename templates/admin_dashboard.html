@@ -1,0 +1,297 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Dashboard — Quiz Master Admin{% endblock %}
+
+{% block content %}
+<div class="qm-admin-head">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+        <div>
+            <span class="qm-eyebrow mb-2"><span class="qm-dot"></span> Admin dashboard</span>
+            <h1 class="fw-bold mb-1" style="font-size:clamp(1.6rem,3vw,2.2rem);">Welcome, {{ user.username }} 👋</h1>
+            <p class="qm-muted mb-0">Manage subjects, papers and users.</p>
+        </div>
+        <form action="{{ url_for('admin_dashboard') }}" method="GET" class="qm-admin-search">
+            <div class="qm-input-ico">
+                <i class="bi bi-search"></i>
+                <input type="text" name="search" class="qm-input" placeholder="Search exam / paper" value="{{ search_query }}">
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="qm-admin-body">
+
+    <!-- Action tiles -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <a href="#" class="qm-card qm-card-hover qm-action" data-qm-open="createSubjectModal">
+                <div class="qm-ico"><i class="bi bi-plus-lg"></i></div>
+                <div class="qm-action-meta"><h3>Create Quiz</h3><small>Subject · count · level · time</small></div>
+            </a>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <a href="{{ url_for('approval') }}" class="qm-card qm-card-hover qm-action">
+                <div class="qm-ico" style="background:linear-gradient(140deg,rgba(251,191,36,.2),rgba(251,113,133,.12));"><i class="bi bi-people"></i></div>
+                <div class="qm-action-meta"><h3>Approvals</h3><small>Review &amp; manage users</small></div>
+            </a>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <a href="{{ url_for('admin_summary') }}" class="qm-card qm-card-hover qm-action">
+                <div class="qm-ico" style="background:linear-gradient(140deg,rgba(34,211,238,.2),rgba(52,211,153,.12));"><i class="bi bi-bar-chart-line"></i></div>
+                <div class="qm-action-meta"><h3>User Summary</h3><small>Scores &amp; performance</small></div>
+            </a>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <a href="{{ url_for('ai_generate') }}" class="qm-card qm-card-hover qm-action">
+                <div class="qm-ico" style="background:linear-gradient(140deg,rgba(168,85,247,.25),rgba(99,102,241,.14));"><i class="bi bi-stars"></i></div>
+                <div class="qm-action-meta"><h3>Generate with AI</h3><small>Draft a paper instantly</small></div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Overview numbers -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ total_subjects }}</div><div class="qm-stat-l">Subjects</div></div></div>
+        <div class="col-md-3 col-6"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ total_papers }}</div><div class="qm-stat-l">Papers</div></div></div>
+        <div class="col-md-3 col-6"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ total_questions }}</div><div class="qm-stat-l">Questions</div></div></div>
+        <div class="col-md-3 col-6"><div class="qm-card qm-stat"><div class="qm-stat-n qm-grad-text">{{ total_students }}</div><div class="qm-stat-l">Students</div></div></div>
+    </div>
+
+    {% if total_questions %}
+    <div class="row g-3 mb-4">
+        <div class="col-lg-7">
+            <div class="qm-card p-3 p-md-4 h-100">
+                <h2 class="mb-1" style="font-size:1.02rem;">Questions per subject</h2>
+                <p class="qm-dim mb-3" style="font-size:.82rem;">Where your question bank is strong or thin.</p>
+                <div style="height:280px;"><canvas id="dashSubject"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="qm-card p-3 p-md-4 h-100">
+                <h2 class="mb-1" style="font-size:1.02rem;">Papers by difficulty</h2>
+                <p class="qm-dim mb-3" style="font-size:.82rem;">Balance of Easy / Medium / Hard.</p>
+                <div style="height:280px;"><canvas id="dashDiff"></canvas></div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <h2 class="fw-bold mb-3" style="font-size:1.2rem;">Subjects &amp; papers</h2>
+
+    <div class="row g-3">
+        {% for subject in subjects %}
+        <div class="col-lg-4 col-md-6">
+            <div class="qm-card h-100">
+                <div class="qm-subject-head">
+                    <h5>{{ subject.examn_name }}</h5>
+                    <form action="{{ url_for('delete_chapter', chapter_id=subject.chapters[0].id if subject.chapters else None) }}" method="POST">
+                        <button type="submit" class="qm-btn qm-btn-ghost qm-btn-sm" {% if not subject.chapters %}disabled{% endif %} title="Delete subject"><i class="bi bi-trash"></i></button>
+                    </form>
+                </div>
+                <div class="p-3">
+                    {% for chapter in subject.chapters %}
+                    <div class="qm-chapter">
+                        <div>
+                            <span class="fw-medium d-block">{{ chapter.name }}</span>
+                            <small class="qm-dim">{{ chapter.questions|length }} questions · {{ chapter.difficulty or 'Medium' }}</small>
+                        </div>
+                        <div class="d-flex gap-1">
+                            <a href="{{ url_for('add_question', chapter_id=chapter.id) }}" class="qm-btn qm-btn-ghost qm-btn-sm" title="View / edit questions"><i class="bi bi-list-check"></i></a>
+                            <button class="qm-btn qm-btn-ghost qm-btn-sm" data-qm-open="editChapterModal{{ chapter.id }}" title="Edit paper"><i class="bi bi-pencil"></i></button>
+                            <form action="{{ url_for('delete_chapter', chapter_id=chapter.id) }}" method="POST">
+                                <button type="submit" class="qm-btn qm-btn-ghost qm-btn-sm" title="Delete paper"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    <button class="qm-btn qm-btn-ghost qm-btn-sm mt-3 w-100" data-qm-open="addChapterModal{{ subject.id }}"><i class="bi bi-plus-lg"></i> Add paper</button>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="qm-card p-5 text-center">
+                <div class="qm-ico mx-auto"><i class="bi bi-collection"></i></div>
+                <h3 class="mb-1">No subjects yet</h3>
+                <p class="qm-muted mb-3">Create your first subject to start adding papers and questions.</p>
+                <button class="qm-btn qm-btn-primary qm-btn-sm mx-auto" data-qm-open="createSubjectModal"><i class="bi bi-plus-lg"></i> Create Quiz</button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- ============ MODALS (kept OUTSIDE cards so they position correctly) ============ -->
+{% for subject in subjects %}
+    <!-- Add paper -->
+    <div class="qm-modal" id="addChapterModal{{ subject.id }}">
+    <div class="qm-modal-backdrop" data-qm-close></div>
+    <div class="qm-modal-panel">
+                <div class="qm-modal-head"><h5 class="qm-modal-title">Add paper to {{ subject.examn_name }}</h5><button type="button" class="qm-modal-x" data-qm-close aria-label="Close">&times;</button></div>
+                <form action="{{ url_for('add_chapter', subject_id=subject.id) }}" method="POST">
+                    <div class="qm-modal-body">
+                        <input type="text" name="chapter_name" class="form-control mb-2" placeholder="Paper name" required>
+                        <textarea name="description" class="form-control" placeholder="Description" required></textarea>
+                        <div class="row g-2 mt-1">
+                            <div class="col-6">
+                                <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Difficulty</label>
+                                <select name="difficulty" class="form-select"><option value="Easy">Easy</option><option value="Medium" selected>Medium</option><option value="Hard">Hard</option></select>
+                            </div>
+                            <div class="col-6">
+                                <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Time (min)</label>
+                                <input type="number" name="time_limit" class="form-control" min="1" max="180" value="20">
+                            </div>
+                        </div>
+                        <div class="row g-2 mt-1">
+                            <div class="col-6">
+                                <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Attempts</label>
+                                <select name="max_attempts" class="form-select"><option value="">No limit</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option></select>
+                            </div>
+                            <div class="col-6">
+                            <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Pass mark (%)</label>
+                            <input type="number" name="pass_percent" class="form-control" min="1" max="100" value="{{ (chapter.pass_percent if chapter is defined else (ch.pass_percent if ch is defined else 80)) or 80 }}">
+                        </div>
+                        </div>
+                        <div class="row g-2 mt-1">
+                            <div class="col-6"><label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Opens at</label><input type="datetime-local" name="start_at" class="form-control"></div>
+                            <div class="col-6"><label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Closes at</label><input type="datetime-local" name="end_at" class="form-control"></div>
+                        </div>
+                    </div>
+                    <div class="qm-modal-foot"><button type="submit" class="qm-btn qm-btn-primary qm-btn-sm">Add paper</button></div>
+                </form>
+            </div>
+        </div>
+    {% for chapter in subject.chapters %}
+    <!-- Edit paper -->
+    <div class="qm-modal" id="editChapterModal{{ chapter.id }}">
+    <div class="qm-modal-backdrop" data-qm-close></div>
+    <div class="qm-modal-panel">
+                <div class="qm-modal-head"><h5 class="qm-modal-title">Edit paper</h5><button type="button" class="qm-modal-x" data-qm-close aria-label="Close">&times;</button></div>
+                <form action="{{ url_for('edit_chapter', chapter_id=chapter.id) }}" method="POST">
+                    <div class="qm-modal-body">
+                        <input type="text" name="chapter_name" class="form-control mb-2" value="{{ chapter.name }}" required>
+                        <textarea name="description" class="form-control" required>{{ chapter.description }}</textarea>
+                        <div class="row g-2 mt-1">
+                            <div class="col-6">
+                                <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Difficulty</label>
+                                <select name="difficulty" class="form-select">
+                                    {% for d in ['Easy','Medium','Hard'] %}<option value="{{ d }}" {% if (chapter.difficulty or 'Medium') == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Time (min)</label>
+                                <input type="number" name="time_limit" class="form-control" min="1" max="180" value="{{ chapter.time_limit or 20 }}">
+                            </div>
+                        </div>
+                        <div class="row g-2 mt-1">
+                            <div class="col-6">
+                                <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Attempts</label>
+                                <select name="max_attempts" class="form-select">
+                                    <option value="" {% if not chapter.max_attempts %}selected{% endif %}>No limit</option>
+                                    {% for n in [1,2,3,5] %}<option value="{{ n }}" {% if chapter.max_attempts == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-6">
+                            <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Pass mark (%)</label>
+                            <input type="number" name="pass_percent" class="form-control" min="1" max="100" value="{{ (chapter.pass_percent if chapter is defined else (ch.pass_percent if ch is defined else 80)) or 80 }}">
+                        </div>
+                        </div>
+                        <div class="row g-2 mt-1">
+                            <div class="col-6"><label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Opens at</label><input type="datetime-local" name="start_at" class="form-control" value="{{ chapter.start_at.strftime('%Y-%m-%dT%H:%M') if chapter.start_at else '' }}"></div>
+                            <div class="col-6"><label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Closes at</label><input type="datetime-local" name="end_at" class="form-control" value="{{ chapter.end_at.strftime('%Y-%m-%dT%H:%M') if chapter.end_at else '' }}"></div>
+                        </div>
+                    </div>
+                    <div class="qm-modal-foot">
+                        <a href="{{ url_for('add_question', chapter_id=chapter.id) }}" class="qm-btn qm-btn-ghost qm-btn-sm"><i class="bi bi-list-check"></i> Questions</a>
+                        <button type="submit" class="qm-btn qm-btn-primary qm-btn-sm">Save changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    {% endfor %}
+{% endfor %}
+
+<!-- Create subject -->
+<div class="qm-modal" id="createSubjectModal">
+    <div class="qm-modal-backdrop" data-qm-close></div>
+    <div class="qm-modal-panel">
+            <div class="qm-modal-head"><h5 class="qm-modal-title">Create a quiz</h5><button type="button" class="qm-modal-x" data-qm-close aria-label="Close">&times;</button></div>
+            <form action="{{ url_for('create_subject') }}" method="POST">
+                <div class="qm-modal-body">
+                    <div class="qm-field">
+                        <label>Subject name</label>
+                        <input type="text" name="subject_name" class="form-control" placeholder="e.g. Python Basics" required>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-12 mb-1">
+                            <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">No. of questions</label>
+                            <input type="number" name="num_questions" class="form-control" min="1" max="100" placeholder="20">
+                        </div>
+                        <div class="col-6">
+                            <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Level</label>
+                            <select name="difficulty" class="form-select"><option value="Easy">Easy</option><option value="Medium" selected>Medium</option><option value="Hard">Hard</option></select>
+                        </div>
+                        <div class="col-6">
+                            <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Time (min)</label>
+                            <input type="number" name="time_limit" class="form-control" min="1" max="180" value="20">
+                        </div>
+                    </div>
+                    <div class="row g-2 mt-1">
+                        <div class="col-6">
+                            <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Attempts</label>
+                            <select name="max_attempts" class="form-select">
+                                <option value="">No limit</option>
+                                <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Pass mark (%)</label>
+                            <input type="number" name="pass_percent" class="form-control" min="1" max="100" value="{{ (chapter.pass_percent if chapter is defined else (ch.pass_percent if ch is defined else 80)) or 80 }}">
+                        </div>
+                    </div>
+                    <div class="row g-2 mt-1">
+                        <div class="col-6"><label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Opens at</label><input type="datetime-local" name="start_at" class="form-control"></div>
+                        <div class="col-6"><label class="qm-dim" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Closes at</label><input type="datetime-local" name="end_at" class="form-control"></div>
+                    </div>
+                    <p class="qm-dim mt-3 mb-0" style="font-size:.8rem;"><i class="bi bi-info-circle"></i> Leave Opens/Closes blank for always-available. The quiz is created, then you add questions.</p>
+                </div>
+                <div class="qm-modal-foot"><button type="submit" class="qm-btn qm-btn-primary qm-btn-sm">Create quiz <i class="bi bi-arrow-right"></i></button></div>
+            </form>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+{% if total_questions %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  if (!window.Chart) return;
+  var muted = getComputedStyle(document.documentElement).getPropertyValue('--qm-muted').trim() || '#98a2b3';
+  Chart.defaults.color = muted;
+  Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+  var grid = { grid: { color: 'rgba(255,255,255,.08)' }, ticks: { color: muted, precision: 0 }, beginAtZero: true };
+  var bare = { grid: { display: false }, ticks: { color: muted } };
+
+  new Chart(document.getElementById('dashSubject'), {
+    type: 'bar',
+    data: { labels: {{ subj_labels|tojson }},
+            datasets: [{ data: {{ subj_qcounts|tojson }}, backgroundColor: 'rgba(99,102,241,.8)',
+                         borderRadius: 7, borderSkipped: false, maxBarThickness: 22 }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+               plugins: { legend: { display: false } }, scales: { x: grid, y: bare } }
+  });
+
+  new Chart(document.getElementById('dashDiff'), {
+    type: 'doughnut',
+    data: { labels: {{ diff_labels|tojson }},
+            datasets: [{ data: {{ diff_values|tojson }},
+                         backgroundColor: ['rgba(52,211,153,.9)','rgba(34,211,238,.9)','rgba(251,113,133,.9)'],
+                         borderWidth: 0, hoverOffset: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '62%',
+               plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, color: muted } } } }
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}
