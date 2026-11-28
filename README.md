@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="static/quizmaster-logo.png" alt="Quiz Master logo" width="130">
+  <img src="static/quizmaster-logo.png" alt="Quiz Master logo" width="340">
 </p>
 
 <h1 align="center">Quiz Master</h1>
